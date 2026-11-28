@@ -1,7 +1,7 @@
 /* Sightline rhythm worksheets.
    10 exercises × 10 measures of 4/4. Every exercise mixes quarter notes, half notes,
    triplets, sixteenths and syncopation, getting busier from exercise 1 to 10.
-   For each measure students type the RHYTHM (letter codes) and the COUNTS. */
+   Each exercise is one continuous line of music; students write the count under every note and rest. */
 (function(){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const NS="http://www.w3.org/2000/svg";
@@ -71,32 +71,38 @@ function countOf(abs){return (Math.floor(abs/TPB)+1)+SUB[abs%TPB]}
 const EXS=[];for(let n=1;n<=10;n++)EXS.push({n,measures:buildExercise(n)});
 const LEVEL=n=>n<=3?"Getting started":n<=6?"Building up":n<=8?"Challenge":"Expert";
 
-/* ---------- notation: one measure on a one-line rhythm staff ---------- */
+/* ---------- notation: measures laid out as one continuous line of music ---------- */
 function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
-const W=360,H=104,LY=70,X0=10,X1=W-8;
-const xOf=abs=>X0+16+(abs/48)*(X1-X0-30);
+const H=96,LY=62,PRE_FIRST=58,PRE=10,POST=10;
+function slotPx(){const w=$(".paper")?$(".paper").clientWidth:800;return w<520?38:w<760?44:50}
 function drawRest(tok,x,g){
   if(tok==="wr")el("rect",{class:"rblock",x:x-7,y:LY-1,width:14,height:6},g);
   else if(tok==="hr")el("rect",{class:"rblock",x:x-7,y:LY-6,width:14,height:6},g);
   else if(tok==="qr")el("path",{class:"rest",d:`M${x-2} ${LY-17} l5 6 l-4 5 l5 7 c-5 -3 -8 1 -4 5`},g);
   else{el("circle",{class:"dot",cx:x-2,cy:LY-6,r:2.6},g);el("path",{class:"rest",d:`M${x-2} ${LY-5} c3 1 6 0 7 -3 l-5 15`},g)}
 }
-function drawMeasure(ms,svg,last){
-  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
-  el("line",{class:"rline",x1:X0,x2:X1,y1:LY,y2:LY},svg);
-  el("line",{class:"bar",x1:X0,x2:X0,y1:LY-14,y2:LY+14},svg);
-  el("line",{class:"bar"+(last?" end":""),x1:X1,x2:X1,y1:LY-14,y2:LY+14},svg);
-  if(last)el("line",{class:"bar",x1:X1-6,x2:X1-6,y1:LY-14,y2:LY+14},svg);
-  for(let b=0;b<4;b++){const t=el("text",{class:"beat",x:xOf(b*TPB)+5,y:H-4,"text-anchor":"middle"},svg);t.textContent=b+1}
-  const items=ms.items,stemTop=LY-34;
-  // beam groups: eighths, sixteenths, triplets inside one beat
+function measureEl(ex,mi,slot){
+  const ms=ex.measures[mi],first=mi===0,last=mi===ex.measures.length-1,pre=first?PRE_FIRST:PRE;
+  const W=pre+ms.items.length*slot+POST;
+  const box=document.createElement("div");box.className="meas";box.style.width=W+"px";
+  const svg=document.createElementNS(NS,"svg");svg.setAttribute("class","rhythm");svg.setAttribute("width",W);svg.setAttribute("height",H);
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("role","img");
+  svg.setAttribute("aria-label",`Measure ${mi+1}: ${ms.items.length} notes and rests`);
+  el("line",{class:"rline",x1:0,x2:W,y1:LY,y2:LY},svg);
+  if(first){el("line",{class:"bar",x1:1,x2:1,y1:LY-14,y2:LY+14},svg);
+    el("rect",{class:"rblock",x:10,y:LY-11,width:4,height:22},svg);el("rect",{class:"rblock",x:18,y:LY-11,width:4,height:22},svg);
+    for(const yy of [LY-3,LY+17]){const t=el("text",{class:"tsig",x:38,y:yy,"text-anchor":"middle"},svg);t.textContent="4"}}
+  el("line",{class:"bar"+(last?" end":""),x1:W-1.5,x2:W-1.5,y1:LY-14,y2:LY+14},svg);
+  if(last)el("line",{class:"bar",x1:W-7,x2:W-7,y1:LY-14,y2:LY+14},svg);
+  const mn=el("text",{class:"mnum",x:pre-4,y:12},svg);mn.textContent=mi+1;
+  const xs=ms.items.map((_,i)=>pre+slot*(i+.5)),stemTop=LY-30;
   const groups=[];let cur=null;
-  items.forEach((it,i)=>{const beat=Math.floor(it.abs/TPB),end=it.abs+SYM[it.tok][0];
+  ms.items.forEach((it,i)=>{const beat=Math.floor(it.abs/TPB),end=it.abs+SYM[it.tok][0];
     const ok=["e","s","t"].includes(it.tok)&&end<=(beat+1)*TPB;
     if(ok&&cur&&cur.beat===beat&&cur.last===i-1){cur.ids.push(i);cur.last=i}else{cur=ok?{beat,ids:[i],last:i}:null;if(cur)groups.push(cur)}});
   const inG={};groups.forEach(g=>{if(g.ids.length>1)g.ids.forEach(i=>inG[i]=1)});
-  items.forEach((it,i)=>{
-    const x=xOf(it.abs)+5,g=el("g",{},svg);
+  ms.items.forEach((it,i)=>{
+    const x=xs[i]-3,g=el("g",{class:"nt"},svg);
     if(it.tok.endsWith("r")){drawRest(it.tok,x,g);return}
     const hollow=["w","h","dh"].includes(it.tok);
     el("ellipse",{class:"head"+(hollow?" hollow":""),cx:x,cy:LY,rx:5.8,ry:4.3,transform:`rotate(-20 ${x} ${LY})`},g);
@@ -107,129 +113,137 @@ function drawMeasure(ms,svg,last){
       if(it.tok==="s")el("path",{class:"flag",d:`M${sx} ${stemTop+7} c1 6 9 8 7 17`},g)}
   });
   groups.filter(g=>g.ids.length>1).forEach(g=>{
-    const xs=g.ids.map(i=>xOf(items[i].abs)+5+5.3),toks=g.ids.map(i=>items[i].tok);
-    el("rect",{class:"beam",x:xs[0]-.6,y:stemTop,width:xs[xs.length-1]-xs[0]+1.2,height:4.4},svg);
+    const bx=g.ids.map(i=>xs[i]-3+5.3),toks=g.ids.map(i=>ms.items[i].tok);
+    el("rect",{class:"beam",x:bx[0]-.6,y:stemTop,width:bx[bx.length-1]-bx[0]+1.2,height:4.4},svg);
     toks.forEach((t,k)=>{if(t!=="s")return;const y=stemTop+7;
-      if(toks[k+1]==="s")el("rect",{class:"beam",x:xs[k]-.6,y,width:xs[k+1]-xs[k]+1.2,height:4.4},svg);
-      else if(toks[k-1]!=="s"){const dir=k===0?1:-1,x0=dir>0?xs[k]-.6:xs[k]-8;el("rect",{class:"beam",x:x0,y,width:8.6,height:4.4},svg)}});
-    if(toks[0]==="t"){const mid=(xs[0]+xs[xs.length-1])/2,t=el("text",{class:"tup",x:mid,y:stemTop-5,"text-anchor":"middle"},svg);t.textContent="3"}
+      if(toks[k+1]==="s")el("rect",{class:"beam",x:bx[k]-.6,y,width:bx[k+1]-bx[k]+1.2,height:4.4},svg);
+      else if(toks[k-1]!=="s"){const dir=k===0?1:-1,x0=dir>0?bx[k]-.6:bx[k]-8;el("rect",{class:"beam",x:x0,y,width:8.6,height:4.4},svg)}});
+    if(toks[0]==="t"){const mid=(bx[0]+bx[bx.length-1])/2,t=el("text",{class:"tup",x:mid,y:stemTop-5,"text-anchor":"middle"},svg);t.textContent="3"}
   });
+  box.appendChild(svg);
+  const row=document.createElement("div");row.className="cnts";row.style.paddingLeft=pre+"px";
+  ms.items.forEach((it,i)=>{const id=`x${ex.n}m${mi+1}n${i+1}`,wrap=document.createElement("span");wrap.className="cslot";wrap.style.width=slot+"px";
+    wrap.innerHTML=`<input id="${id}" class="cin" data-ans="${it.count}" data-m="${mi}" data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6" enterkeyhint="next" aria-label="Exercise ${ex.n}, measure ${mi+1}, ${it.tok.endsWith("r")?"rest":"note"} ${i+1}: count"><span class="ans" hidden>${it.count}</span>`;
+    row.appendChild(wrap)});
+  box.appendChild(row);
+  return box;
 }
 
-/* ---------- reading what students type ---------- */
-const BASE={w:"w",whole:"w",h:"h",half:"h",q:"q",quarter:"q",qtr:"q",e:"e",eighth:"e","8":"e","8th":"e",eigth:"e",
-  s:"s",sixteenth:"s","16":"s","16th":"s",t:"t",trip:"t",triplet:"t",triplets:"t","3":"t"};
-function parseRhythm(str){
-  const raw=str.toLowerCase().replace(/notes?/g," ").split(/[\s,;|/]+/).filter(Boolean),out=[];
-  for(let i=0;i<raw.length;i++){let t=raw[i];
-    if(t==="rest"||t==="rests"){if(out.length)out[out.length-1].rest=true;continue}
-    let dotted=false,rest=false;
-    if(t==="dotted"||t==="dot"||t==="d"){if(i+1<raw.length){dotted=true;t=raw[++i]}}
-    if(/^dotted/.test(t)){dotted=true;t=t.slice(6)}
-    if(/rest$/.test(t)){rest=true;t=t.slice(0,-4)}
-    else if(/^[whqes]\.?r$/.test(t)){rest=true;t=t.slice(0,-1)}
-    if(t.endsWith(".")){dotted=true;t=t.slice(0,-1)}
-    if(/^d[hq]$/.test(t)){dotted=true;t=t.slice(1)}
-    const b=BASE[t];out.push(b?{b,dotted,rest}:{bad:raw[i]});
-  }
-  return out.map(o=>o.bad?"?":(o.dotted?"d":"")+o.b+(o.rest?"r":""));
-}
+/* ---------- checking ---------- */
 const SYLALT={"":[""],e:["e"],"&":["&"],a:["a"],trip:["trip","tri","la","&"],let:["let","le","li","a"]};
-function countTokens(str){
-  return str.toLowerCase().replace(/[()]/g," ").replace(/and|\+/g,"&").split(/[\s,;\-]+/).filter(Boolean);
-}
-function countMatch(tok,ans){
+function countMatch(given,ans){
+  const tok=given.toLowerCase().replace(/[()\s]/g,"").replace(/and|\+|n$/g,"&");if(!tok)return false;
   const m=ans.match(/^(\d)(.*)$/),beat=m[1],syl=m[2];
   const t=tok.match(/^(\d?)([a-z&]*)$/);if(!t)return false;
   if(t[1]&&t[1]!==beat)return false;
   if(!t[1]&&syl==="")return false; // on-beat notes need the beat number
   return SYLALT[syl].includes(t[2]);
 }
-function checkMeasure(ms,rhy,cnt){
-  const want=ms.items.map(it=>it.tok);
-  const got=parseRhythm(rhy);
-  let rOK=got.length===want.length&&got.every((g,i)=>g===want[i]),rMsg="";
-  if(!rhy.trim())rMsg="Type the rhythm.";
-  else if(!rOK){const bad=got.findIndex((g,i)=>g!==want[i]);
-    rMsg=got.includes("?")?`“${rhy.split(/[\s,]+/).filter(Boolean)[got.indexOf("?")]||"?"}” isn't a rhythm code.`:
-      got.length!==want.length&&(bad===-1||bad>=Math.min(got.length,want.length))?`There are ${want.length} notes and rests in this measure. You typed ${got.length}.`:`Check symbol ${bad+1}.`}
-  const ct=countTokens(cnt),wantC=ms.items.map(it=>it.count);
-  let cOK=ct.length===wantC.length&&ct.every((t,i)=>countMatch(t,wantC[i])),cMsg="";
-  if(!cnt.trim())cMsg="Type the counts.";
-  else if(!cOK){const bad=ct.findIndex((t,i)=>i<wantC.length&&!countMatch(t,wantC[i]));
-    cMsg=ct.length!==wantC.length&&bad===-1?`Write one count for each of the ${wantC.length} notes and rests. You wrote ${ct.length}.`:`Check count ${bad+1}.`}
-  return {rOK,cOK,rMsg,cMsg};
-}
 
 /* ---------- build the page ---------- */
 const tabs=$("#exTabs"),holder=$("#exercises");
+let SLOT=0;
 EXS.forEach((ex,ei)=>{
   const b=document.createElement("button");b.className="extab";b.type="button";b.dataset.i=ei;
-  b.setAttribute("aria-controls","ex"+ex.n);b.innerHTML=`<span>${ex.n}</span><small class="tabscore"></small>`;
-  b.setAttribute("aria-label","Exercise "+ex.n);tabs.appendChild(b);
-  const sec=document.createElement("section");sec.className="exsheet";sec.id="ex"+ex.n;sec.setAttribute("aria-labelledby","h"+ex.n);
-  sec.innerHTML=`<div class="ex-head"><div><span class="eyebrow">${LEVEL(ex.n)} · 10 measures · 4/4</span><h2 id="h${ex.n}">Exercise ${ex.n}</h2></div><span class="score" aria-live="polite"></span></div>`;
-  const grid=document.createElement("div");grid.className="mgrid";
-  ex.measures.forEach((ms,mi)=>{
-    const id=`x${ex.n}m${mi+1}`,c=document.createElement("div");c.className="mcell";
-    c.innerHTML=`<div class="mnum">m. ${mi+1}</div>`;
-    const svg=document.createElementNS(NS,"svg");svg.setAttribute("class","rhythm");svg.setAttribute("role","img");
-    svg.setAttribute("aria-label",`Exercise ${ex.n}, measure ${mi+1}`);drawMeasure(ms,svg,mi===ex.measures.length-1);c.appendChild(svg);
-    const f=document.createElement("div");f.className="mfields";
-    f.innerHTML=`<label><span>Rhythm</span><input id="${id}r" class="rin" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next"${mi===0?' placeholder="e.g. Q E E H"':""}></label>
-      <label><span>Counts</span><input id="${id}c" class="cin" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"${mi===0?' placeholder="e.g. 1 2 & 3"':""}></label>
-      <p class="mmsg" aria-live="polite"></p>
-      <p class="key" hidden><b>${ms.items.map(i=>i.code).join(" ")}</b><span>${ms.items.map(i=>i.count).join("  ")}</span></p>`;
-    c.appendChild(f);grid.appendChild(c);
-  });
-  sec.appendChild(grid);holder.appendChild(sec);
+  b.innerHTML=`<span>${ex.n}</span><small class="tabscore"></small>`;b.setAttribute("aria-label","Exercise "+ex.n);tabs.appendChild(b);
+  const pg=document.createElement("article");pg.className="paper";pg.id="ex"+ex.n;pg.setAttribute("aria-labelledby","h"+ex.n);
+  pg.innerHTML=`<header class="paper-head">
+      <div class="paper-title"><span class="paper-kicker">Sightline · Rhythm Counting</span><h2 id="h${ex.n}">Exercise ${ex.n}</h2><span class="paper-level">${LEVEL(ex.n)} · 10 measures · 4/4</span></div>
+      <div class="paper-who"><label>Name<input class="wName"></label><label>Date<input class="wDate"></label><label>Period<input class="wClass"></label></div>
+    </header>
+    <p class="paper-inst"><b>Directions:</b> Write the count under every note and rest. Counts: <span class="mono">1 e &amp; a</span> for sixteenths, <span class="mono">1 &amp;</span> for eighths, <span class="mono">1 trip let</span> for triplets.</p>
+    <div class="flow" role="group" aria-label="Exercise ${ex.n} music"></div>
+    <footer class="paper-foot"><span class="score" aria-live="polite"></span><span>Sightline</span></footer>`;
+  holder.appendChild(pg);
 });
+function layout(){const s=slotPx();if(s===SLOT)return;layoutFor(s);restore()}
 
-let active=0;
-function show(i){active=i;$$(".exsheet").forEach((s,k)=>s.classList.toggle("on",k===i));
+let active=0,keyOn=false;
+function show(i){active=i;$$(".paper").forEach((s,k)=>s.classList.toggle("on",k===i));
   $$(".extab").forEach((b,k)=>{b.classList.toggle("on",k===i);b.setAttribute("aria-current",k===i?"true":"false")});
-  $("#prevBtn").disabled=i===0;$("#nextBtn").disabled=i===EXS.length-1;
+  $("#prevBtn").disabled=i===0;$("#nextBtn").disabled=i===EXS.length-1;$("#total").hidden=true;
+  if(SLOT)layoutFor(SLOT);
   try{localStorage.setItem(KEY+"-active",i)}catch(e){}}
 tabs.addEventListener("click",e=>{const b=e.target.closest(".extab");if(b)show(+b.dataset.i)});
-$("#prevBtn").addEventListener("click",()=>{show(Math.max(0,active-1));$("#exTabs").scrollIntoView({block:"start"})});
-$("#nextBtn").addEventListener("click",()=>{show(Math.min(EXS.length-1,active+1));$("#exTabs").scrollIntoView({block:"start"})});
+$("#prevBtn").addEventListener("click",()=>show(Math.max(0,active-1)));
+$("#nextBtn").addEventListener("click",()=>show(Math.min(EXS.length-1,active+1)));
 
 function checkEx(ei){
-  const ex=EXS[ei],sec=$("#ex"+ex.n);let r=0,c=0;
-  ex.measures.forEach((ms,mi)=>{const id=`x${ex.n}m${mi+1}`,ri=document.getElementById(id+"r"),ci=document.getElementById(id+"c");
-    const res=checkMeasure(ms,ri.value,ci.value);
-    [[ri,res.rOK],[ci,res.cOK]].forEach(([inp,ok])=>{inp.classList.toggle("right",ok);inp.classList.toggle("wrong",!ok);inp.setAttribute("aria-invalid",!ok)});
-    ri.closest(".mcell").querySelector(".mmsg").textContent=[res.rMsg,res.cMsg].filter(Boolean).join(" ");
-    r+=res.rOK;c+=res.cOK});
-  const sc=sec.querySelector(".score"),tot=r+c;sc.textContent=`Rhythm ${r}/10 · Counts ${c}/10`;sc.className="score "+(tot===20?"full":"part");
-  const tb=$$(".extab")[ei].querySelector(".tabscore");tb.textContent=`${tot}/20`;$$(".extab")[ei].classList.toggle("done",tot===20);
-  return tot;
+  const ex=EXS[ei],pg=$("#ex"+ex.n);let right=0,total=0;const badMeasures=new Set();
+  pg.querySelectorAll(".cin").forEach(inp=>{
+    const ok=countMatch(inp.value,inp.dataset.ans),empty=!inp.value.trim();
+    inp.classList.toggle("right",ok);inp.classList.toggle("wrong",!ok&&!empty);inp.classList.toggle("empty",empty);
+    inp.setAttribute("aria-invalid",!ok);
+    const m=+inp.dataset.m,i=+inp.dataset.i,note=pg.querySelectorAll(".meas")[m].querySelectorAll(".nt")[i];
+    if(note){note.classList.toggle("bad",!ok);note.classList.toggle("good",ok)}
+    if(!ok)badMeasures.add(m+1);right+=ok;total++});
+  pg.querySelectorAll(".meas").forEach((mEl,m)=>mEl.classList.toggle("has-bad",badMeasures.has(m+1)));
+  const sc=pg.querySelector(".score");sc.textContent=`Score: ${right} / ${total}`;
+  $$(".extab")[ei].querySelector(".tabscore").textContent=`${right}/${total}`;$$(".extab")[ei].classList.toggle("done",right===total);
+  return {right,total,bad:[...badMeasures]};
 }
-$("#checkBtn").addEventListener("click",()=>{const t=checkEx(active);
-  $("#total").hidden=false;$("#total").textContent=`Exercise ${EXS[active].n}: ${t} of 20 correct`+(t===20?" 🎉 Perfect! Try the next one.":t>=16?" 👏 Almost there. Fix the red boxes.":" Keep going. Read the hints under the red boxes.")});
-$("#clearBtn").addEventListener("click",()=>{if(!confirm(`Clear your answers for Exercise ${EXS[active].n}?`))return;
-  $$(`#ex${EXS[active].n} input`).forEach(i=>{i.value="";i.classList.remove("right","wrong");i.removeAttribute("aria-invalid")});
-  $$(`#ex${EXS[active].n} .mmsg`).forEach(m=>m.textContent="");
-  const sc=$(`#ex${EXS[active].n} .score`);sc.textContent="";sc.className="score";$$(".extab")[active].querySelector(".tabscore").textContent="";
+$("#checkBtn").addEventListener("click",()=>{const r=checkEx(active),t=$("#total");t.hidden=false;
+  t.className="total "+(r.right===r.total?"good":"");
+  t.textContent=r.right===r.total?`Exercise ${EXS[active].n}: all ${r.total} counts correct. Great work. Try the next exercise.`:
+    `Exercise ${EXS[active].n}: ${r.right} of ${r.total} counts correct. Wrong or missing counts are marked in red in measure${r.bad.length>1?"s":""} ${r.bad.join(", ")}.`;
+  const firstBad=$(`#ex${EXS[active].n} .cin.wrong, #ex${EXS[active].n} .cin.empty`);if(firstBad)firstBad.scrollIntoView({block:"center",behavior:"smooth"})});
+$("#clearBtn").addEventListener("click",()=>{if(!confirm(`Clear your counts for Exercise ${EXS[active].n}?`))return;
+  const pg=$(`#ex${EXS[active].n}`);pg.querySelectorAll(".cin").forEach(i=>{i.value="";i.classList.remove("right","wrong","empty");i.removeAttribute("aria-invalid")});
+  pg.querySelectorAll(".nt,.meas").forEach(n=>n.classList.remove("bad","good","has-bad"));
+  pg.querySelector(".score").textContent="";$$(".extab")[active].querySelector(".tabscore").textContent="";$$(".extab")[active].classList.remove("done");
   $("#total").hidden=true;save()});
-$("#keyBtn").addEventListener("click",()=>{const on=$("#keyBtn").getAttribute("aria-pressed")!=="true";
-  $("#keyBtn").setAttribute("aria-pressed",on);$("#keyBtn").textContent=on?"Hide answer key":"Show answer key";
-  $$(".key").forEach(k=>k.hidden=!on)});
+function showKey(on){keyOn=on;$("#keyBtn").setAttribute("aria-pressed",on);$("#keyBtn").textContent=on?"Hide answer key":"Show answer key";
+  $$(".cslot .ans").forEach(k=>k.hidden=!on);document.body.classList.toggle("key-on",on)}
+$("#keyBtn").addEventListener("click",()=>showKey(!keyOn));
 function printIt(all){document.body.classList.toggle("print-all",all);window.print()}
 window.addEventListener("afterprint",()=>document.body.classList.remove("print-all"));
 $("#printOne").addEventListener("click",()=>printIt(false));
 $("#printAll").addEventListener("click",()=>printIt(true));
 
-// Enter jumps to the next box, so students can type straight through
-holder.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.target.tagName!=="INPUT")return;e.preventDefault();
-  const ins=$$(`#ex${EXS[active].n} input`),k=ins.indexOf(e.target);if(k>=0&&k<ins.length-1)ins[k+1].focus();else $("#checkBtn").focus()});
+// typing flow: Space, Enter or Tab moves to the next note; Backspace in an empty box goes back
+holder.addEventListener("keydown",e=>{const t=e.target;if(!t.classList.contains("cin"))return;
+  const ins=[...t.closest(".paper").querySelectorAll(".cin")],k=ins.indexOf(t);
+  if(e.key===" "||e.key==="Enter"){e.preventDefault();if(k<ins.length-1)ins[k+1].focus();else $("#checkBtn").focus()}
+  else if(e.key==="Backspace"&&!t.value&&k>0){e.preventDefault();ins[k-1].focus()}
+  else if(e.key==="ArrowRight"&&t.selectionStart===t.value.length&&k<ins.length-1){e.preventDefault();ins[k+1].focus()}
+  else if(e.key==="ArrowLeft"&&t.selectionStart===0&&k>0){e.preventDefault();ins[k-1].focus()}});
+holder.addEventListener("input",e=>{const t=e.target;if(t.classList.contains("cin")){t.classList.remove("right","wrong","empty");
+  const n=t.closest(".meas").querySelectorAll(".nt")[+t.dataset.i];if(n)n.classList.remove("bad","good")}});
 
 /* ---------- remember answers on this device ---------- */
-const KEY="sightline-worksheets-v2";
-function save(){try{const d={};$$(".exsheet input,.who input").forEach(x=>{if(x.value)d[x.id]=x.value});localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
-try{const d=JSON.parse(localStorage.getItem(KEY)||"{}");for(const id in d){const x=document.getElementById(id);if(x)x.value=d[id]}}catch(e){}
-document.addEventListener("input",e=>{if(e.target.closest(".exsheet,.who"))save()});
+const KEY="sightline-worksheets-v3";
+function save(){try{const d={};$$(".cin").forEach(x=>{if(x.value)d[x.id]=x.value});
+  ["wName","wDate","wClass"].forEach(c=>{const v=$("."+c).value;if(v)d[c]=v});localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function restore(){try{const d=JSON.parse(localStorage.getItem(KEY)||"{}");
+  for(const id in d){const x=document.getElementById(id);if(x&&!x.value)x.value=d[id]}
+  ["wName","wDate","wClass"].forEach(c=>{if(d[c])$$("."+c).forEach(i=>i.value=d[c])})}catch(e){}}
+document.addEventListener("input",e=>{const c=["wName","wDate","wClass"].find(c=>e.target.classList.contains(c));
+  if(c)$$("."+c).forEach(i=>{if(i!==e.target)i.value=e.target.value});if(e.target.closest(".paper"))save()});
+
+layout();
 let start=0;try{start=Math.min(9,Math.max(0,+localStorage.getItem(KEY+"-active")||0))}catch(e){}
 const hash=location.hash.match(/^#ex(\d+)$/);if(hash)start=Math.min(9,Math.max(0,+hash[1]-1));
 show(start);
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(layout,150)});
+window.addEventListener("beforeprint",()=>layoutFor(40,!document.body.classList.contains("print-all")));
+function layoutFor(s,justifyOn=true){SLOT=s;const saved={};$$(".cin").forEach(i=>{saved[i.id]=[i.value,i.className]});
+  EXS.forEach(ex=>{const flow=$(`#ex${ex.n} .flow`);flow.innerHTML="";ex.measures.forEach((_,mi)=>flow.appendChild(measureEl(ex,mi,s)))});
+  $$(".cin").forEach(i=>{if(saved[i.id]){i.value=saved[i.id][0];i.className=saved[i.id][1]}});
+  if(justifyOn)justify(EXS[active]);showKey(keyOn)}
+// stretch each full line of music to the page width, like engraved music (the last line stays natural)
+function justify(ex){
+  const flow=$(`#ex${ex.n} .flow`);if(!flow||!flow.offsetParent)return;
+  const W=flow.clientWidth,ms=[...flow.children],lines=[];let top=null;
+  ms.forEach((m,i)=>{if(m.offsetTop!==top){lines.push([]);top=m.offsetTop}lines[lines.length-1].push(i)});
+  const vals={};flow.querySelectorAll(".cin").forEach(i=>vals[i.id]=[i.value,i.className]);
+  const bad=new Set();ms.forEach((m,mi)=>m.querySelectorAll(".nt").forEach((n,k)=>{if(n.classList.contains("bad"))bad.add(mi+":"+k)}));
+  lines.slice(0,-1).forEach(line=>{
+    const used=line.reduce((a,i)=>a+ms[i].offsetWidth,0),notes=line.reduce((a,i)=>a+ex.measures[i].items.length,0);
+    const extra=(W-used-1)/notes;if(extra<=0)return;
+    line.forEach(i=>flow.replaceChild(measureEl(ex,i,SLOT+extra),ms[i]));
+  });
+  flow.querySelectorAll(".cin").forEach(i=>{if(vals[i.id]){i.value=vals[i.id][0];i.className=vals[i.id][1]}});
+  [...flow.children].forEach((m,mi)=>m.querySelectorAll(".nt").forEach((n,k)=>{if(bad.has(mi+":"+k))n.classList.add("bad")}));
+}
+window.addEventListener("afterprint",()=>{SLOT=0;layout()});
 })();

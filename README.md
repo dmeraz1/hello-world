@@ -30,11 +30,11 @@ Open `index.html` in a browser.
 The `sightline/` folder is a separate site for band students and directors. Every page has the same side menu.
 
 - `index.html` — welcome page explaining what the site is for
-- `exercises.html` + `app.js` — 1. Sight-Reading Exercises (tap-along trainer, key change, new rhythms, load your own part)
-- `worksheet.html` + `worksheet.js` — 2. Worksheets: 10 exercises × 10 measures (quarters, halves, triplets, sixteenths, syncopation); students type rhythm codes and counts, self-check, answer key, print one or all
-- `add-music.html` + `add-music.js` — 3. Add Your Music: MusicXML export help and file picker that opens the part in the trainer
-- `scales.html` + `scales.js` — 4. Major Scales: all 12 concert keys, written for C, B♭, E♭ or F instruments, with playback
+- `exercises.html` + `app.js` — 1. Sight-Reading Exercises: disappearing-measure trainer with Tap Along or microphone mode (scores timing and notes), key change, new rhythms, MusicXML loading
+- `worksheet.html` + `worksheet.js` — 2. Worksheets: 10 paper-style exercises, each a continuous line of 10 measures (quarters, halves, triplets, sixteenths, syncopation); students type the count under every note, wrong counts are highlighted on the note; answer key and printing
+- `add-music.html` + `add-music.js` — 3. Add Your Music: open a PDF or photo of a part and write counts on it; saved on the device; print or save as PDF (PDF.js from cdnjs)
+- `scales.html` + `scales.js` — 4. Major Scales: clarinet full-range scales (low E to high G or C) in sixteenth notes for all 12 concert keys, with playback at concert pitch
 - `strategies.html` — Sight-Reading Tips
 - `styles.css` — shared styles (colors at the top under `:root`)
 
-Once Pages is on, it's live at `https://dmeraz1.github.io/hello-world/sightline/`.
+Microphone mode needs the page served over HTTPS (GitHub Pages is). Once Pages is on, the site is live at `https://dmeraz1.github.io/hello-world/sightline/`.

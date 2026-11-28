@@ -132,7 +132,7 @@ function parseMusicXML(text){
   return finish({title:title.trim()||"Your part",sub:"Your music",fifths,N:measures.length,events});
 }
 
-const st={pieceIdx:0,tempo:76,warn:2,fadeMode:"beat3",metro:true,ex:null,playing:false,mode:null,hits:{},ptr:0,noteIdx:[],sim:[],geo:null,results:null,runKind:"sample"};
+const st={pieceIdx:0,tempo:76,warn:2,fadeMode:"beat3",metro:true,ex:null,playing:false,mode:null,hits:{},pitches:{},ptr:0,noteIdx:[],geo:null,results:null};
 function nearTricky(ex,b){return ex.warnings.some(w=>b>=w.start-.51&&b<w.start+w.dur)}
 
 /* ---------- drawing ---------- */
@@ -239,14 +239,20 @@ function drawMarks(){
     if(it.s==="ok")el("circle",{class:"mk-ok",cx:x,cy:y,r:2.4},g);
     else if(it.s==="early")el("circle",{class:"mk-early",cx:x,cy:y,r:2.6},g);
     else if(it.s==="late")el("circle",{class:"mk-late",cx:x,cy:y,r:4.3},g);
-    else el("circle",{class:"mk-miss",cx:x,cy:y,r:4.3},g)});
+    else el("circle",{class:"mk-miss",cx:x,cy:y,r:4.3},g);
+    if(it.p==="wrong")el("rect",{class:"mk-pitch",x:x-4,y:y+8,width:8,height:8,transform:`rotate(45 ${x} ${y+12})`},g)});
 }
 
 /* ---------- scoring ---------- */
 function scoreRun(){
   const ex=st.ex,items=[];
   ex.events.forEach((e,i)=>{if(e.rest)return;const d=st.hits[i];
-    const s=d===undefined?"miss":d>=.2?"late":d<=-.22?"early":"ok";items.push({e,i,s,d})});
+    const s=d===undefined?"miss":d>=.2?"late":d<=-.22?"early":"ok";
+    let p=null,heard=null;
+    if(st.mode==="mic"){const arr=st.pitches[i];
+      if(d===undefined)p=null;else if(!arr||arr.length<2)p="unclear";
+      else{heard=median(arr);const want=writtenMidi(e)-2,diff=((heard-want)%12+18)%12-6;p=Math.abs(diff)<=.6?"right":"wrong"}}
+    items.push({e,i,s,d,p,heard})});
   const hes=items.filter(it=>it.s==="late"||it.s==="miss");
   const tricky=hes.filter(it=>nearTricky(ex,it.e.abs));
   const rate=hes.length/items.length;
@@ -256,8 +262,16 @@ function scoreRun(){
   else if(rate>=.28){nFade=FADES[Math.max(0,i0-1)];nWarn=Math.min(4,st.warn+.5);
     msg=`Lots of stalls${tricky.length?`, mostly at ${topLabel(tricky)}`:""}. Easing back: measures ${FADE_TXT[nFade]}, reminders ${fmtBeats(nWarn)} early.`}
   else msg=`Getting there${tricky.length?`; ${topLabel(tricky)} still caused stalls`:""}. Keep the same settings for another round.`;
-  return {items,hes,tricky,nFade,nWarn,msg,fade:st.fadeMode};
+  const onTime=items.filter(i=>i.s==="ok").length,played=items.filter(i=>i.s!=="miss").length;
+  const right=items.filter(i=>i.p==="right").length,wrong=items.filter(i=>i.p==="wrong");
+  const score=st.mode==="mic"?Math.round(100*(.5*onTime+.5*right)/items.length):Math.round(100*onTime/items.length);
+  if(st.mode==="mic"&&wrong.length)msg+=` You played ${wrong.length} wrong note${wrong.length>1?"s":""}. Check the key signature and accidentals before the next run.`;
+  return {items,hes,tricky,nFade,nWarn,msg,fade:st.fadeMode,onTime,played,right,wrong,score,mode:st.mode};
 }
+function median(a){const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]}
+function writtenMidi(e){return natMidi(e.step)+(e.alt||0)}
+const PCN=["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
+const midiName=m=>PCN[((Math.round(m)%12)+12)%12];
 function labelAt(b){const w=st.ex.warnings.find(w=>b>=w.start-.51&&b<w.start+w.dur);return w?w.label:null}
 function topLabel(list){const c={};list.forEach(it=>{const l=labelAt(it.e.abs);if(l)c[l]=(c[l]||0)+1});
   const k=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];if(!k)return "tricky spots";const l=k.toLowerCase();return l==="over the break"?"crossings over the break":l.endsWith("s")?l:l+"s"}
@@ -268,87 +282,144 @@ function fmtBeats(n){return n===1?"1 beat":(n%1?n.toFixed(1).replace(".5","½").
 function beatName(abs){const inM=abs%4,b=Math.floor(inM+1e-6)+1,f=Math.round((inM%1)*4);return b+["","e","&","a"][f]}
 function showReport(){
   const R=st.results;if(!R)return;
-  const kinds={sample:"Sample run · simulated student",demo:"Demo run · simulated student",play:"Your run"};
-  $("#runKind").textContent=kinds[st.runKind];
-  $("#tOn").textContent=`${R.items.filter(i=>i.s==="ok").length}/${R.items.length}`;
-  $("#tHes").textContent=R.hes.length;$("#tTricky").textContent=R.tricky.length;$("#tLead").textContent=FADE_SHORT[R.fade];
+  $("#runKind").textContent=R.mode==="mic"?"Your run · microphone":"Your run · tap along";
+  $("#tScore").textContent=R.score;
+  $("#tOn").textContent=`${R.onTime}/${R.items.length}`;
+  $("#tPitch").textContent=R.mode==="mic"?`${R.right}/${R.items.length}`:"–";
+  $("#tPitchL").textContent=R.mode==="mic"?"Right notes":"Right notes (microphone only)";
+  $("#tHes").textContent=R.hes.length;
   const ul=$("#spots");ul.innerHTML="";
-  if(!R.hes.length){ul.innerHTML='<li><span class="chip plain">Clean</span>No hesitations this run.</li>'}
-  R.hes.slice(0,7).forEach(it=>{const li=document.createElement("li"),l=labelAt(it.e.abs);
-    li.innerHTML=`<span class="where">m.${it.e.m+1} beat ${beatName(it.e.abs)}</span><span>${it.s==="miss"?"Stalled":`${it.d.toFixed(2)} beat late`}</span>`+(l?` <span class="chip">${l}</span>`:"");ul.appendChild(li)});
-  if(R.hes.length>7){const li=document.createElement("li");li.innerHTML=`<span class="where"></span><span>+ ${R.hes.length-7} more</span>`;ul.appendChild(li)}
+  const probs=R.items.filter(it=>it.s==="late"||it.s==="miss"||it.p==="wrong");
+  if(!probs.length){ul.innerHTML='<li><span class="chip plain">Clean</span>No problems this run.</li>'}
+  probs.slice(0,8).forEach(it=>{const li=document.createElement("li"),l=labelAt(it.e.abs),bits=[];
+    if(it.s==="miss")bits.push(R.mode==="mic"?"Not heard":"Stalled");else if(it.s==="late")bits.push(`${it.d.toFixed(2)} beat late`);
+    if(it.p==="wrong")bits.push(`${bits.length?"w":"W"}rong note: heard ${midiName(it.heard+2)}, written ${midiName(writtenMidi(it.e))}`);
+    li.innerHTML=`<span class="where">m.${it.e.m+1} beat ${beatName(it.e.abs)}</span><span>${bits.join(", ")}</span>`+(l?` <span class="chip">${l}</span>`:"");ul.appendChild(li)});
+  if(probs.length>8){const li=document.createElement("li");li.innerHTML=`<span class="where"></span><span>+ ${probs.length-8} more</span>`;ul.appendChild(li)}
   $("#recText").textContent=R.msg;$("#applyBtn").hidden=false;
 }
 function clearReport(){
-  $("#runKind").textContent="No run yet";["#tOn","#tHes","#tTricky"].forEach(q=>$(q).textContent="–");$("#tLead").textContent=FADE_SHORT[st.fadeMode];
-  $("#spots").innerHTML='<li><span class="chip plain">Ready</span>Press Start or watch the demo student to see where the reading breaks down.</li>';
+  $("#runKind").textContent="No run yet";["#tScore","#tOn","#tPitch","#tHes"].forEach(q=>$(q).textContent="–");
+  $("#spots").innerHTML='<li><span class="chip plain">Ready</span>Press Start Tap Along or Play with Microphone to see where the reading breaks down.</li>';
   $("#recText").textContent="After a run, Sightline suggests a new look-ahead distance and reminder timing.";$("#applyBtn").hidden=true;
 }
 
-/* ---------- simulated student ---------- */
-function simulate(r){
-  const ex=st.ex,out=[];
-  ex.events.forEach((e,i)=>{if(e.rest)return;const tr=nearTricky(ex,e.abs);
-    const hard=Math.max(0,FADES.indexOf(st.fadeMode));
-    const p=tr?Math.max(.08,.42-(st.warn>=1?.12:0)+.05*hard):.04+.01*hard;
-    const jit=(r()+r()+r()-1.5)*.08;
-    if(r()<p){if(tr&&r()<.3)return;out.push({i,b:e.abs+.24+r()*.3})}else out.push({i,b:e.abs+jit})});
-  return out.sort((a,b)=>a.b-b.b);
-}
-
 /* ---------- audio + clock ---------- */
-let ctx=null;
+let ctx=null,bus=null;
 function audio(){if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){ctx=null}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
 const clock=()=>ctx?ctx.currentTime:performance.now()/1000;
 function click(t,acc){try{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1560:1040;
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.45:.25,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
-  o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.06)}catch(e){}}
+  o.connect(g);g.connect(bus||ctx.destination);o.start(t);o.stop(t+.06)}catch(e){}}
 function tick(){if(!ctx)return;try{const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.value=620;
   g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.08)}catch(e){}}
 
+/* ---------- microphone ---------- */
+let mic=null;
+async function openMic(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("This browser can't use the microphone. Try Chrome, Edge, Safari, or Firefox.");
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
+  mic={stream,src,an,buf:new Float32Array(2048),noise:[],thr:.02,on:false,peak:0,dip:false,dipLvl:1,cur:null,curMidi:null,cand:null,candN:0};
+}
+function closeMic(){if(!mic)return;try{mic.stream.getTracks().forEach(t=>t.stop());mic.src.disconnect()}catch(e){}mic=null}
+// autocorrelation pitch detector for roughly 130–1400 Hz (covers the clarinet's sounding range)
+function detect(buf,sr){
+  const n=buf.length;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);
+  if(rms<.006)return {rms,midi:null};
+  const minL=Math.floor(sr/1400),maxL=Math.floor(sr/130),W=n-maxL,r=new Float32Array(maxL+2);
+  let e0=0;for(let i=0;i<W;i++)e0+=buf[i]*buf[i];
+  let best=0;
+  for(let l=minL;l<=maxL+1;l++){let c=0,e1=0;for(let i=0;i<W;i++){c+=buf[i]*buf[i+l];e1+=buf[i+l]*buf[i+l]}r[l]=c/Math.sqrt(e0*e1+1e-12);if(r[l]>best)best=r[l]}
+  if(best<.8)return {rms,midi:null};
+  let L=-1;for(let l=minL+1;l<=maxL;l++)if(r[l]>=.93*best&&r[l]>=r[l-1]&&r[l]>=r[l+1]){L=l;break}
+  if(L<0)return {rms,midi:null};
+  const a=r[L-1],b=r[L],c=r[L+1],sh=(a-c)/(2*(a-2*b+c)||1),f=sr/(L+(isFinite(sh)?sh:0));
+  return {rms,midi:69+12*Math.log2(f/440)};
+}
+function micFrame(b){
+  if(!mic)return;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  const {rms,midi}=detect(mic.buf,ctx.sampleRate),now=clock();
+  $("#pad").style.setProperty("--lvl",Math.min(100,Math.round(rms*900))+"%");
+  if(now<st.T0){mic.noise.push(rms);return} // quiet moment before the count-in: measure the room
+  if(mic.noise.length){mic.thr=Math.max(.015,median(mic.noise)*4);mic.noise=[]}
+  if(b<-.4)return; // ignore the count-in clicks
+  const lat=.035;let onset=false;
+  if(!mic.on){if(rms>mic.thr){mic.on=true;onset=true;mic.peak=rms;mic.dip=false}}
+  else{
+    if(rms<mic.thr*.5){mic.on=false}
+    else{mic.peak=Math.max(mic.peak,rms);
+      if(rms<mic.peak*.45){mic.dip=true;mic.dipLvl=rms}
+      else if(mic.dip&&rms>mic.dipLvl*1.8){onset=true;mic.peak=rms;mic.dip=false} // re-tongued note
+      if(midi!==null&&mic.curMidi!==null&&Math.abs(midi-mic.curMidi)>=.7){ // slurred to a new pitch
+        if(mic.cand!==null&&Math.abs(midi-mic.cand)<.5){if(++mic.candN>=3){onset=true;mic.cand=null}}else{mic.cand=midi;mic.candN=1}
+      }else mic.cand=null}
+  }
+  if(onset){const beat=(now-lat-st.T0)/st.spb-4;mic.cur=matchHit(beat);mic.curMidi=null;flash()}
+  if(mic.on&&midi!==null&&mic.cur!=null){(st.pitches[mic.cur]=st.pitches[mic.cur]||[]).push(midi);
+    const arr=st.pitches[mic.cur];if(arr.length>=2)mic.curMidi=median(arr)}
+}
+
 /* ---------- run control ---------- */
 function setBusy(b){["#piece","#file","#key","#focus","#genBtn"].forEach(q=>$(q).disabled=b);$("#origBtn").disabled=b||!st.rhythmEx;$("#applyBtn").disabled=b}
-function start(mode){
+const PAD_IDLE="Press Start Tap Along, then tap here (or press Space) on every note";
+async function start(mode){
   if(st.playing){stop(false);return}
-  audio();st.mode=mode;st.hits={};st.ptr=0;
+  audio();if(!ctx){$("#micMsg").textContent="Sound isn't available in this browser.";return}
+  if(mode==="mic"){
+    $("#micMsg").className="note-msg";$("#micMsg").textContent="Asking for the microphone…";
+    try{await openMic()}catch(err){$("#micMsg").className="note-msg err";
+      $("#micMsg").textContent=err&&err.name==="NotAllowedError"?"Microphone access was blocked. Allow the microphone in your browser's address bar, then try again.":(err.message||"Couldn't open the microphone.");return}
+    $("#micMsg").textContent="Listening. Play each note clearly; the metronome only counts you in so the microphone hears just you.";
+  }
+  st.mode=mode;st.hits={};st.pitches={};st.ptr=0;
   st.noteIdx=st.ex.events.map((e,i)=>e.rest?-1:i).filter(i=>i>=0);
-  st.spb=60/st.tempo;st.T0=clock()+.25;
-  if(ctx&&st.metro){for(let k=0;k<4+st.ex.total;k++)click(st.T0+k*st.spb,k%4===0)}
-  st.sim=mode==="demo"?simulate(rng(Date.now()&0xffff)):[];
+  st.spb=60/st.tempo;st.T0=clock()+(mode==="mic"?.8:.25);
+  bus=ctx.createGain();bus.connect(ctx.destination);
+  const clicks=mode==="mic"?4:(st.metro?4+st.ex.total:4);
+  for(let k=0;k<clicks;k++)click(st.T0+k*st.spb,k%4===0);
   st.playing=true;st.results=null;drawMarks();setBusy(true);
-  $("#playBtn").textContent=mode==="play"?"Stop":"▶ Start Tap Along";$("#demoBtn").textContent=mode==="demo"?"Stop demo":"Watch a demo student";
-  $("#playBtn").disabled=mode==="demo";$("#demoBtn").disabled=mode==="play";
-  const pad=$("#pad");pad.disabled=mode!=="play";pad.classList.toggle("armed",mode==="play");
-  pad.textContent=mode==="play"?"Tap here on every note (or press Space) 👏":"Demo student is tapping…";
+  const on=$(mode==="mic"?"#micBtn":"#playBtn"),off=$(mode==="mic"?"#playBtn":"#micBtn");
+  on.textContent="■ Stop";off.disabled=true;
+  const pad=$("#pad");pad.disabled=mode!=="play";pad.classList.toggle("armed",true);pad.classList.toggle("listening",mode==="mic");
+  pad.textContent=mode==="play"?"Tap here on every note (or press Space)":"Listening… play your part";
   requestAnimationFrame(frame);
 }
 function frame(){
   if(!st.playing)return;
   const b=(clock()-st.T0)/st.spb-4;st.curB=b;
   const s=$("#status");s.classList.add("live");
-  if(b<0)s.textContent="Count-in "+Math.min(4,Math.floor(b+4)+1);
-  else s.textContent=`m.${Math.min(st.ex.N,Math.floor(b/4)+1)} · ${st.mode==="demo"?"demo":"playing"}`;
+  if(b<0)s.textContent=b<-4?"Get ready":"Count-in "+Math.min(4,Math.floor(b+4)+1);
+  else{s.textContent=`m.${Math.min(st.ex.N,Math.floor(b/4)+1)} · beat ${Math.floor(b%4)+1}`;s.classList.toggle("pulse",(b%1)<.15)}
   setOverlay(b);
-  while(st.sim.length&&st.sim[0].b<=b){const t=st.sim.shift();st.hits[t.i]=t.b-st.ex.events[t.i].abs;flash()}
+  if(st.mode==="mic")micFrame(b);
   if(b>st.ex.total+.7)stop(true);else requestAnimationFrame(frame);
 }
 function stop(done){
-  st.playing=false;const s=$("#status");s.classList.remove("live");s.textContent=done?"Done":"Stopped";
-  $("#playBtn").textContent="▶ Start Tap Along";$("#demoBtn").textContent="Watch a demo student";
-  ["#playBtn","#demoBtn"].forEach(q=>$(q).disabled=false);setBusy(false);
-  const pad=$("#pad");pad.disabled=true;pad.classList.remove("armed");pad.textContent="Press “Start Tap Along”, then tap here (or Space) on every note";
-  if(done){st.runKind=st.mode;st.results=scoreRun();st.lastResults=Object.assign({ex:st.ex},st.results);showReport()}
+  st.playing=false;
+  if(bus){try{bus.disconnect()}catch(e){}bus=null} // silences every metronome click still scheduled
+  closeMic();
+  const s=$("#status");s.classList.remove("live","pulse");s.textContent=done?"Done":"Stopped";
+  $("#playBtn").textContent="▶ Start Tap Along";$("#micBtn").textContent="🎤 Play with Microphone";
+  ["#playBtn","#micBtn"].forEach(q=>$(q).disabled=false);setBusy(false);
+  const pad=$("#pad");pad.disabled=true;pad.classList.remove("armed","listening");pad.style.removeProperty("--lvl");pad.textContent=PAD_IDLE;
+  if(done){st.results=scoreRun();st.lastResults=Object.assign({ex:st.ex},st.results);showReport()}
   render();
+}
+// match a tap or a heard note (in beats) to the next expected note; returns its index or null
+function matchHit(beat){
+  const ex=st.ex,N=st.noteIdx;
+  while(st.ptr<N.length){const e=ex.events[N[st.ptr]],d=beat-e.abs;
+    if(d<-.3)return null;
+    if(d>.6){st.ptr++;continue}
+    const nx=N[st.ptr+1];if(nx!==undefined){const dn=beat-ex.events[nx].abs;if(d>.2&&Math.abs(dn)<Math.abs(d)){st.ptr++;continue}}
+    st.hits[N[st.ptr]]=d;st.ptr++;return N[st.ptr-1]}
+  return null;
 }
 function userTap(){
   if(!st.playing||st.mode!=="play")return;
-  tick();flash();
-  const ex=st.ex,beat=(clock()-st.T0)/st.spb-4,N=st.noteIdx;
-  while(st.ptr<N.length){const e=ex.events[N[st.ptr]],d=beat-e.abs;
-    if(d<-.3)return;
-    if(d>.6){st.ptr++;continue}
-    const nx=N[st.ptr+1];if(nx!==undefined){const dn=beat-ex.events[nx].abs;if(d>.2&&Math.abs(dn)<Math.abs(d)){st.ptr++;continue}}
-    st.hits[N[st.ptr]]=d;st.ptr++;return}
+  tick();flash();matchHit((clock()-st.T0)/st.spb-4);
 }
 function flash(){const p=$("#pad");p.classList.add("hit");setTimeout(()=>p.classList.remove("hit"),90)}
 
@@ -405,20 +476,18 @@ $("#file").addEventListener("change",e=>{
   r.onerror=()=>{msg.className="note-msg err";msg.textContent="Couldn't read that file. Try choosing it again."};
   r.readAsText(f);
 });
-$("#fadeMode").addEventListener("change",e=>{st.fadeMode=e.target.value;if(!st.results)$("#tLead").textContent=FADE_SHORT[st.fadeMode]});
+$("#fadeMode").addEventListener("change",e=>{st.fadeMode=e.target.value});
 $("#metro").addEventListener("change",e=>st.metro=e.target.checked);
 $("#playBtn").addEventListener("click",()=>start("play"));
-$("#demoBtn").addEventListener("click",()=>start("demo"));
+$("#micBtn").addEventListener("click",()=>start("mic"));
 $("#applyBtn").addEventListener("click",()=>{if(st.results){st.fadeMode=st.results.nFade;st.warn=st.results.nWarn;
   $("#fadeMode").value=st.fadeMode;$("#warn").value=st.warn;syncOut();st.results=null;render();clearReport();$("#recText").textContent=`Settings applied: measures ${FADE_TXT[st.fadeMode]}, reminders ${st.warn?fmtBeats(st.warn)+" early":"off"}. Play it again.`}});
 $("#pad").addEventListener("pointerdown",e=>{e.preventDefault();userTap()});
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&st.playing&&st.mode==="play"){e.preventDefault();if(!e.repeat)userTap()}});
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(st.ex)render()},120)});
 
-// initial state: the first piece with a simulated sample run already scored
+// initial state: the first piece, no run yet
 syncOut();setBase(buildPiece(PIECES[st.pieceIdx]));
-st.hits={};simulate(rng(42)).forEach(t=>st.hits[t.i]=t.b-st.ex.events[t.i].abs);
-st.runKind="sample";st.results=scoreRun();st.lastResults=Object.assign({ex:st.ex},st.results);showReport();drawMarks();
 // music sent from the "Add Your Music" page
 try{const raw=sessionStorage.getItem("sightline-pending-part");if(raw){sessionStorage.removeItem("sightline-pending-part");
   const p=JSON.parse(raw);if(loadPart(p.name,p.text))clearReport();document.getElementById("s1").scrollIntoView()}}catch(e){}

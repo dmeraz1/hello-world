@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sight-Reading Exercises</title>
-<meta name="description" content="Practice sight reading: pick music, change the key or rhythms, and tap along while measures disappear so you learn to read ahead.">
+<meta name="description" content="Practice sight reading: pick music, change the key or rhythms, and tap along or play into the microphone while measures disappear.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232F6FDB'/><text x='50' y='70' font-size='60' fill='white' text-anchor='middle'>♪</text></svg>">
 </head>
@@ -17,48 +17,35 @@
 <aside class="side">
   <a class="brand" href="index.html"><span class="logo">♪</span>Sightline</a>
   <nav class="sidenav" aria-label="Main">
-    <a href="index.html"><span class="sn emoji">🏠</span><span class="sl-t">Welcome</span></a>
-    <a href="exercises.html" aria-current="page"><span class="sn n1">1</span><span class="sl-t">Sight-Reading Exercises<small>For students</small></span></a>
-    <a href="worksheet.html"><span class="sn n2">2</span><span class="sl-t">Worksheets<small>Rhythms &amp; counts</small></span></a>
-    <a href="add-music.html"><span class="sn n3">3</span><span class="sl-t">Add Your Music<small>Use your band part</small></span></a>
-    <a href="scales.html"><span class="sn n4">4</span><span class="sl-t">Major Scales<small>All 12 keys</small></span></a>
-    <a href="strategies.html"><span class="sn emoji">💡</span><span class="sl-t">Sight-Reading Tips</span></a>
+    <a href="index.html"><span class="sn home" aria-hidden="true">⌂</span><span class="sl-t">Welcome</span></a>
+    <a href="exercises.html" aria-current="page"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Tap along or play</small></span></a>
+    <a href="worksheet.html"><span class="sn" aria-hidden="true">2</span><span class="sl-t">Worksheets<small>Rhythm counting</small></span></a>
+    <a href="add-music.html"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>PDF or photo of your part</small></span></a>
+    <a href="scales.html"><span class="sn" aria-hidden="true">4</span><span class="sl-t">Major Scales<small>Clarinet full range</small></span></a>
+    <span class="side-sep" aria-hidden="true"></span>
+    <a href="strategies.html"><span class="sn home" aria-hidden="true">?</span><span class="sl-t">Sight-Reading Tips</span></a>
   </nav>
   <p class="side-note">Free sight-reading practice for band students and directors.</p>
 </aside>
 <div class="content">
 <main class="page" id="content">
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="hi">🎯 Sight-Reading Exercises</span>
-      <h1>Learn to read ahead, one tap at a time.</h1>
-      <p>Sight reading gets easier when your eyes stay a step ahead of your fingers. Pick some music, tap along with the rhythm, and Sightline shows you exactly where you got stuck, so next time you can see it coming.</p>
-      <div class="hero-cta">
-        <a class="btn go" href="#tap">▶ Jump to Tap Along</a>
-        <a class="btn" href="strategies.html">Read the practice tips</a>
-        <a class="btn" href="add-music.html">📄 Add your music</a>
-      </div>
-    </div>
-    <ol class="steps" aria-label="How to use Sightline">
-      <li><span class="num n1">1</span>Choose a piece or load your own part</li>
-      <li><span class="num n2">2</span>Pick a key and try new rhythms</li>
-      <li><span class="num n3">3</span>Tap along and check your report</li>
-    </ol>
-  </section>
+  <header class="page-head">
+    <span class="eyebrow">1 · Sight-Reading Exercises</span>
+    <h1>Read ahead, one measure at a time</h1>
+    <p class="lede">Choose a piece, then perform it by tapping the rhythm or by playing your clarinet into the microphone. Measures disappear as you go, so your eyes have to stay ahead of your fingers. Afterward, Sightline shows where you hesitated.</p>
+  </header>
 
-  <!-- Step 1 -->
   <section class="card" aria-labelledby="s1">
-    <div class="card-head"><span class="num n1">1</span><div><h2 id="s1">Choose your music</h2><p>Start with a practice piece, or bring the part you're working on in band.</p></div></div>
+    <div class="card-head"><span class="num n1">1</span><div><h2 id="s1">Choose your music</h2><p>Start with a practice piece, or load a part from your band folder.</p></div></div>
     <div class="row">
       <select id="piece" aria-label="Choose a piece"></select>
-      <label class="filebtn">📄 Load your own part<input id="file" type="file" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml"></label>
+      <label class="filebtn">Load your own part (MusicXML)<input id="file" type="file" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml"></label>
     </div>
-    <p id="fileMsg" class="note-msg">To load your own part, export a single clarinet part from MuseScore, Finale, Sibelius, or Noteflight as uncompressed MusicXML (.musicxml or .xml). Parts in 4/4, up to 16 measures.</p>
+    <p id="fileMsg" class="note-msg">Only have a PDF or a photo of your part? Use <a href="add-music.html">Add Your Music</a> to write in the counts.</p>
   </section>
 
-  <!-- Step 2 -->
   <section class="card" aria-labelledby="s2">
-    <div class="card-head"><span class="num n2">2</span><div><h2 id="s2">Change the key or the rhythms</h2><p>Same piece, new challenge. Great for when you've memorized it!</p></div></div>
+    <div class="card-head"><span class="num n2">2</span><div><h2 id="s2">Change the key or the rhythms</h2><p>Same notes, a new challenge, so you're reading and not remembering.</p></div></div>
     <div class="row">
       <select id="key" aria-label="Key" style="flex:1 1 180px"></select>
       <select id="focus" aria-label="Rhythm focus" style="flex:1 1 220px">
@@ -70,19 +57,18 @@
       </select>
     </div>
     <div class="row">
-      <button id="genBtn" class="primary">🎲 Generate new rhythms</button>
+      <button id="genBtn" class="primary">Generate new rhythms</button>
       <button id="origBtn" disabled>Back to original rhythms</button>
     </div>
     <p id="optMsg" class="note-msg">Keys are written for B♭ clarinet. New rhythms keep the notes of the piece and change only the rhythm.</p>
   </section>
 
-  <!-- Step 3 -->
   <section id="tap" class="card stage" aria-labelledby="s3">
-    <div class="card-head"><span class="num n3">3</span><div><h2 id="s3">Tap Along</h2><p>Press Start, listen to the 4-beat count-in, then tap once for every note. Measures disappear as you go, so keep your eyes moving ahead!</p></div></div>
+    <div class="card-head"><span class="num n3">3</span><div><h2 id="s3">Perform it</h2><p>Press a start button and listen to the four-click count-in. Then tap once on every note, or play your part into the microphone.</p></div></div>
 
     <div class="controls">
       <div class="ctl"><label for="tempo">Tempo <output id="tempoOut">76 bpm</output></label><input id="tempo" type="range" min="50" max="120" step="2" value="76"></div>
-      <div class="ctl"><label class="check"><input id="metro" type="checkbox" checked> Metronome clicks</label></div>
+      <div class="ctl"><label class="check"><input id="metro" type="checkbox" checked> Metronome during Tap Along</label></div>
     </div>
     <details class="more">
       <summary>More settings</summary>
@@ -101,8 +87,9 @@
 
     <div class="go-row">
       <button id="playBtn" class="go">▶ Start Tap Along</button>
-      <button id="demoBtn">Watch a demo student</button>
+      <button id="micBtn" class="go-alt">🎤 Play with Microphone</button>
     </div>
+    <p id="micMsg" class="note-msg">Microphone mode listens to your clarinet and scores your timing and your notes. Your browser will ask for permission. The sound stays on your device and isn't recorded or sent anywhere.</p>
 
     <div class="sheet-head">
       <h3 id="exTitle">Piece</h3>
@@ -110,49 +97,46 @@
     </div>
     <div id="scoreWrap"><svg id="score" role="img" aria-label="Clarinet part in treble clef"></svg></div>
     <div class="legend">
-      <span><i class="sw" style="background:var(--coral);width:3px"></i>You are here</span>
+      <span><i class="sw" style="background:var(--accent);width:3px"></i>You are here</span>
       <span><i class="sw" style="background:var(--warn-soft);outline:1px dashed var(--warn)"></i>Tricky rhythm</span>
       <span><i class="sw" style="background:var(--warn-soft);outline:1px solid var(--warn);border-radius:6px"></i>Heads-up</span>
       <span><i class="sw" style="background:var(--ok);border-radius:50%;width:8px;height:8px"></i>On time</span>
       <span><i class="sw" style="background:var(--miss);border-radius:50%;width:9px;height:9px"></i>Late</span>
       <span><i class="sw" style="border:2px solid var(--miss);border-radius:50%;width:10px;height:10px"></i>Missed</span>
+      <span><i class="sw" style="background:var(--warn);width:8px;height:8px;transform:rotate(45deg)"></i>Wrong note</span>
     </div>
-    <button id="pad" class="pad" disabled>Press “Start Tap Along”, then tap here (or Space) on every note</button>
+    <button id="pad" class="pad" disabled>Press Start Tap Along, then tap here (or press Space) on every note</button>
   </section>
 
-  <!-- Report -->
   <section class="report" aria-label="Your results">
     <div class="card">
-      <div style="display:flex;flex-direction:column;gap:2px">
-        <span id="runKind" class="eyebrow">Sample run · simulated student</span>
-        <h2>How did it go?</h2>
-      </div>
+      <div><span id="runKind" class="eyebrow">No run yet</span><h2>Results</h2></div>
       <div class="tiles">
+        <div class="tile score-tile"><b id="tScore">–</b><span>Score out of 100</span></div>
         <div class="tile"><b id="tOn">–</b><span>Notes on time</span></div>
+        <div class="tile"><b id="tPitch">–</b><span id="tPitchL">Right notes (microphone only)</span></div>
         <div class="tile alert"><b id="tHes">–</b><span>Hesitations</span></div>
-        <div class="tile"><b id="tTricky">–</b><span>At tricky spots</span></div>
-        <div class="tile"><b id="tLead">–</b><span>Measures disappeared</span></div>
       </div>
-      <h3>Where you got stuck</h3>
+      <h3>Where to look again</h3>
       <ul id="spots" class="spots"></ul>
     </div>
     <div class="card">
-      <h2>Try this next</h2>
+      <h2>Next run</h2>
       <div class="rec">
         <p id="recText"></p>
         <div><button id="applyBtn" class="primary">Use these settings</button></div>
       </div>
-      <p class="foot">Sightline adjusts after every run. As you get more notes on time, measures disappear sooner and reminders come later, until you're reading ahead on your own. Having a tough day? It eases back.</p>
-      <p class="foot">💡 Stuck on the same spot? Check the <a href="strategies.html">sight-reading tips</a>.</p>
+      <p class="foot">Sightline adjusts after every run. As more notes land on time, measures disappear sooner and reminders come later. On a tough day, it eases back.</p>
+      <p class="foot">Stuck on the same spot? Read the <a href="strategies.html">Sight-Reading Tips</a>.</p>
     </div>
   </section>
 
   <section class="card" aria-labelledby="how">
-    <h2 id="how">How Sightline helps</h2>
+    <h2 id="how">How it works</h2>
     <div class="how">
-      <div><span class="icon" style="background:var(--ghost-soft)">👀</span><h3>Disappearing measures</h3><p>Each measure vanishes while you're still playing it, so you have to read the next one ahead of time. That's the secret skill of great sight readers.</p></div>
-      <div><span class="icon" style="background:var(--sun-soft)">⚠️</span><h3>Heads-up reminders</h3><p>Dotted rhythms, syncopation, and sixteenths are spotted automatically and highlighted. A reminder pops up a couple of beats before each one.</p></div>
-      <div><span class="icon" style="background:var(--coral-soft)">👏</span><h3>Tap Along</h3><p>Tapping the rhythm lets you practice reading anywhere, even without your instrument. Your report shows each note you were late on or missed.</p></div>
+      <div><h3>Disappearing measures</h3><p>Each measure disappears while you're still playing it, so you have to read the next one early. That habit is what makes strong sight readers.</p></div>
+      <div><h3>Heads-up reminders</h3><p>Dotted rhythms, syncopation, and sixteenths are spotted automatically and highlighted, with a reminder a couple of beats before each one.</p></div>
+      <div><h3>Tap or play</h3><p>Tap Along checks rhythm anywhere, even without your instrument. Microphone mode also checks your notes. Use a quiet room and play each note clearly.</p></div>
     </div>
   </section>
 </main>

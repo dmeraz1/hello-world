@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Add Your Music</title>
-<meta name="description" content="Load a MusicXML part from MuseScore, Finale, Sibelius or Noteflight and practice sight reading it.">
+<meta name="description" content="Open a PDF or photo of your band part and write in the counts, then print or save it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232F6FDB'/><text x='50' y='70' font-size='60' fill='white' text-anchor='middle'>♪</text></svg>">
 </head>
@@ -17,50 +17,55 @@
 <aside class="side">
   <a class="brand" href="index.html"><span class="logo">♪</span>Sightline</a>
   <nav class="sidenav" aria-label="Main">
-    <a href="index.html"><span class="sn emoji">🏠</span><span class="sl-t">Welcome</span></a>
-    <a href="exercises.html"><span class="sn n1">1</span><span class="sl-t">Sight-Reading Exercises<small>For students</small></span></a>
-    <a href="worksheet.html"><span class="sn n2">2</span><span class="sl-t">Worksheets<small>Rhythms &amp; counts</small></span></a>
-    <a href="add-music.html" aria-current="page"><span class="sn n3">3</span><span class="sl-t">Add Your Music<small>Use your band part</small></span></a>
-    <a href="scales.html"><span class="sn n4">4</span><span class="sl-t">Major Scales<small>All 12 keys</small></span></a>
-    <a href="strategies.html"><span class="sn emoji">💡</span><span class="sl-t">Sight-Reading Tips</span></a>
+    <a href="index.html"><span class="sn home" aria-hidden="true">⌂</span><span class="sl-t">Welcome</span></a>
+    <a href="exercises.html"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Tap along or play</small></span></a>
+    <a href="worksheet.html"><span class="sn" aria-hidden="true">2</span><span class="sl-t">Worksheets<small>Rhythm counting</small></span></a>
+    <a href="add-music.html" aria-current="page"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>PDF or photo of your part</small></span></a>
+    <a href="scales.html"><span class="sn" aria-hidden="true">4</span><span class="sl-t">Major Scales<small>Clarinet full range</small></span></a>
+    <span class="side-sep" aria-hidden="true"></span>
+    <a href="strategies.html"><span class="sn home" aria-hidden="true">?</span><span class="sl-t">Sight-Reading Tips</span></a>
   </nav>
   <p class="side-note">Free sight-reading practice for band students and directors.</p>
 </aside>
 <div class="content">
 <main class="page" id="content">
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="hi">📄 Add Your Music</span>
-      <h1>Practice with your own music</h1>
-      <p>Load a part from your band folder and Sightline turns it into a sight-reading exercise. Tricky rhythms are highlighted, measures disappear as you play, and you can tap along to find where you hesitate.</p>
-    </div>
-    <ol class="steps" aria-label="Three steps">
-      <li><span class="num n1">1</span>Export one part as MusicXML</li>
-      <li><span class="num n2">2</span>Choose the file below</li>
-      <li><span class="num n3">3</span>Tap along in Sight-Reading Exercises</li>
-    </ol>
-  </section>
+  <header class="page-head no-print">
+    <span class="eyebrow">3 · Add Your Music</span>
+    <h1>Count your own part</h1>
+    <p class="lede">Open a PDF or a photo of the music you're working on in band, then write the counts right on it, just like a worksheet. No special music software needed.</p>
+  </header>
 
-  <section class="card drop-card" aria-labelledby="up">
-    <h2 id="up">Choose your file</h2>
+  <section class="card no-print" aria-labelledby="up">
+    <div class="card-head"><span class="num n1">1</span><div><h2 id="up">Open your part</h2><p>A PDF from your director, a scan, or a phone photo of the page all work.</p></div></div>
     <label id="drop" class="drop">
-      <input id="upFile" type="file" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml">
-      <span class="drop-ico">🎼</span>
-      <b>Tap to choose a MusicXML file</b>
-      <span>or drag it here (.musicxml or .xml)</span>
+      <input id="upFile" type="file" accept="application/pdf,.pdf,image/*,.musicxml,.xml">
+      <b>Choose a PDF or photo</b>
+      <span>or drag it here · PDF, JPG, or PNG</span>
     </label>
-    <p id="upMsg" class="note-msg" role="status">Works best with one part (one instrument), in 4/4, up to 16 measures. Your file stays on your device. It is not uploaded anywhere.</p>
+    <p id="upMsg" class="note-msg" role="status">Your file stays on your device. It isn't uploaded anywhere.</p>
   </section>
 
-  <section aria-labelledby="exp" class="stack">
-    <h2 id="exp">How to export MusicXML</h2>
-    <div class="strats">
-      <div class="card strat"><h3>MuseScore</h3><ul><li>Open the score and pick one part (Parts button).</li><li><b>File → Export</b>.</li><li>Choose <b>MusicXML</b>, then <b>Uncompressed (.musicxml)</b>.</li></ul></div>
-      <div class="card strat"><h3>Finale</h3><ul><li>Open the part you want.</li><li><b>File → Export → MusicXML</b>.</li><li>Choose <b>uncompressed</b> (.musicxml), not .mxl.</li></ul></div>
-      <div class="card strat"><h3>Sibelius</h3><ul><li>Open the part.</li><li><b>File → Export → MusicXML</b>.</li><li>Choose <b>Uncompressed</b>.</li></ul></div>
-      <div class="card strat"><h3>Noteflight / Flat.io</h3><ul><li>Open the score.</li><li>Use the <b>Export</b> or <b>Download</b> menu.</li><li>Pick <b>MusicXML</b>.</li></ul></div>
+  <section id="workspace" class="workspace" hidden aria-labelledby="ws">
+    <div class="card ws-tools no-print">
+      <div class="card-head"><span class="num n2">2</span><div><h2 id="ws">Write the counts</h2><p>Click or tap just under a note, type its count, then press <kbd>Space</kbd> or <kbd>Enter</kbd>. Drag a count by its dot to move it.</p></div></div>
+      <div class="row">
+        <button id="modeBtn" aria-pressed="true">Adding counts: on</button>
+        <button id="undoBtn">Undo last</button>
+        <button id="clearAll">Clear all</button>
+        <span class="zoom"><button id="zOut" aria-label="Zoom out">−</button><output id="zoomOut">100%</output><button id="zIn" aria-label="Zoom in">+</button></span>
+        <span class="grow"></span>
+        <button id="printBtn" class="primary">Print or save as PDF</button>
+        <button id="newFile">Open another part</button>
+      </div>
+      <p class="hint"><b id="partName"></b> · <span id="saveNote"></span></p>
+      <p class="hint">Sightline can't read the notes in a PDF or photo, so it can't grade these counts. When you're done, print it or choose “Save as PDF” in the print window and turn it in to your director.</p>
     </div>
-    <p class="hint">Got a <b>.mxl</b> file? That's compressed MusicXML. Export it again and choose the uncompressed option. Triplets and parts in other time signatures aren't supported in the trainer yet.</p>
+    <div id="pages" class="pages"></div>
+  </section>
+
+  <section class="card no-print" aria-labelledby="xml">
+    <h2 id="xml">Have a MusicXML file?</h2>
+    <p class="hint">If your part comes from MuseScore, Finale, Sibelius, Noteflight, or Flat (File → Export → MusicXML, uncompressed), open it above. It goes straight to <a href="exercises.html">Sight-Reading Exercises</a>, where you can tap along or play into the microphone and get a score.</p>
   </section>
 </main>
 <footer class="sitefoot">Sightline · free sight-reading practice for band students and directors</footer>

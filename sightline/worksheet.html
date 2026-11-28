@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Rhythm Worksheets</title>
-<meta name="description" content="Ten 10-measure rhythm worksheets with quarters, halves, triplets, sixteenths and syncopation. Type the rhythm and counts, or print them.">
+<meta name="description" content="Ten rhythm-counting worksheets, ten continuous measures each, with quarters, halves, triplets, sixteenths and syncopation. Type the counts or print them.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232F6FDB'/><text x='50' y='70' font-size='60' fill='white' text-anchor='middle'>♪</text></svg>">
 </head>
@@ -17,76 +17,50 @@
 <aside class="side">
   <a class="brand" href="index.html"><span class="logo">♪</span>Sightline</a>
   <nav class="sidenav" aria-label="Main">
-    <a href="index.html"><span class="sn emoji">🏠</span><span class="sl-t">Welcome</span></a>
-    <a href="exercises.html"><span class="sn n1">1</span><span class="sl-t">Sight-Reading Exercises<small>For students</small></span></a>
-    <a href="worksheet.html" aria-current="page"><span class="sn n2">2</span><span class="sl-t">Worksheets<small>Rhythms &amp; counts</small></span></a>
-    <a href="add-music.html"><span class="sn n3">3</span><span class="sl-t">Add Your Music<small>Use your band part</small></span></a>
-    <a href="scales.html"><span class="sn n4">4</span><span class="sl-t">Major Scales<small>All 12 keys</small></span></a>
-    <a href="strategies.html"><span class="sn emoji">💡</span><span class="sl-t">Sight-Reading Tips</span></a>
+    <a href="index.html"><span class="sn home" aria-hidden="true">⌂</span><span class="sl-t">Welcome</span></a>
+    <a href="exercises.html"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Tap along or play</small></span></a>
+    <a href="worksheet.html" aria-current="page"><span class="sn" aria-hidden="true">2</span><span class="sl-t">Worksheets<small>Rhythm counting</small></span></a>
+    <a href="add-music.html"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>PDF or photo of your part</small></span></a>
+    <a href="scales.html"><span class="sn" aria-hidden="true">4</span><span class="sl-t">Major Scales<small>Clarinet full range</small></span></a>
+    <span class="side-sep" aria-hidden="true"></span>
+    <a href="strategies.html"><span class="sn home" aria-hidden="true">?</span><span class="sl-t">Sight-Reading Tips</span></a>
   </nav>
   <p class="side-note">Free sight-reading practice for band students and directors.</p>
 </aside>
 <div class="content">
 <main class="page" id="content">
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="hi">✏️ Worksheets</span>
-      <h1>Name it. Count it.</h1>
-      <p>Ten rhythm exercises, ten measures each. Every exercise mixes <b>quarter notes, half notes, triplets, sixteenths, and syncopation</b>, and they get harder from 1 to 10.</p>
-      <p>Under each measure, type the <b>rhythm</b> and the <b>counts</b>. Use your computer keyboard or phone, and press <b>Enter</b> to jump to the next box. Or print it and use a pencil.</p>
-    </div>
-    <div class="card guide">
-      <h3>How to answer</h3>
-      <table class="codes">
-        <caption class="lbl">Rhythm codes (one per note or rest)</caption>
-        <tr><td><b>W</b> whole</td><td><b>H</b> half</td><td><b>H.</b> dotted half</td></tr>
-        <tr><td><b>Q</b> quarter</td><td><b>Q.</b> dotted quarter</td><td><b>E</b> eighth</td></tr>
-        <tr><td><b>S</b> sixteenth</td><td><b>T</b> triplet eighth</td><td>add <b>R</b> for a rest: <b>QR</b></td></tr>
-      </table>
-      <table class="counts">
-        <caption class="lbl">Counts (where each note or rest starts)</caption>
-        <tr><th scope="row">Quarters</th><td>1 2 3 4</td></tr>
-        <tr><th scope="row">Eighths</th><td>1 &amp; 2 &amp;</td></tr>
-        <tr><th scope="row">Sixteenths</th><td>1 e &amp; a</td></tr>
-        <tr><th scope="row">Triplets</th><td>1 trip let</td></tr>
-      </table>
-      <p class="hint">Example: a measure of quarter, two eighths, half note is<br><b>Rhythm:</b> <code>Q E E H</code> &nbsp; <b>Counts:</b> <code>1 2 &amp; 3</code></p>
-    </div>
-  </section>
+  <header class="page-head">
+    <span class="eyebrow">2 · Worksheets</span>
+    <h1>Rhythm counting worksheets</h1>
+    <p class="lede">Ten exercises, each a continuous line of ten measures in 4/4, mixing quarter notes, half notes, triplets, sixteenths, and syncopation. Write the count under every note and rest. Students can type on a computer or phone, or print the page and use a pencil.</p>
+  </header>
 
-  <section class="card who" aria-label="Student information">
-    <div class="who-grid">
-      <label>Name<input id="wName" autocomplete="name"></label>
-      <label>Class / Period<input id="wClass"></label>
-      <label>Date<input id="wDate"></label>
+  <div class="ws-bar no-print">
+    <nav id="exTabs" class="extabs" aria-label="Choose an exercise"></nav>
+    <div class="toolbar">
+      <button id="checkBtn" class="go">Check my counts</button>
+      <button id="clearBtn">Clear</button>
+      <span class="grow"></span>
+      <button id="prevBtn" aria-label="Previous exercise">← Prev</button>
+      <button id="nextBtn" aria-label="Next exercise">Next →</button>
     </div>
-  </section>
-
-  <nav id="exTabs" class="extabs no-print" aria-label="Choose an exercise"></nav>
-
-  <div class="toolbar no-print">
-    <button id="checkBtn" class="go">✓ Check my answers</button>
-    <button id="clearBtn">Clear this exercise</button>
-    <span class="grow"></span>
-    <button id="prevBtn">← Previous</button>
-    <button id="nextBtn">Next →</button>
+    <p class="hint">Typing tip: press <kbd>Space</kbd> or <kbd>Enter</kbd> to move to the next note, and <kbd>Backspace</kbd> in an empty box to go back. You can write <code>&amp;</code>, <code>+</code>, or <code>and</code>.</p>
+    <p id="total" class="total" role="status" hidden></p>
   </div>
-  <p id="total" class="total no-print" role="status" hidden></p>
 
-  <div id="exercises" class="exercises"></div>
+  <div id="exercises" class="papers"></div>
 
-  <section class="card director no-print" aria-labelledby="bd">
-    <div class="card-head"><span class="icon" style="background:var(--sun-soft)">🎼</span><div><h2 id="bd">For band directors</h2><p>Print, project, or assign online.</p></div></div>
+  <section class="card no-print" aria-labelledby="bd">
+    <h2 id="bd">For band directors</h2>
     <ul class="dir-list">
-      <li><b>Assign online.</b> Share this page's link. Add <code>#ex3</code> to the end of the link to open Exercise 3. Answers stay saved on each student's device.</li>
-      <li><b>Print.</b> Print one exercise or all ten. Turn on the answer key first to print a teacher copy.</li>
-      <li><b>Project.</b> Count an exercise together as a band, one measure per student or section.</li>
-      <li><b>Answers students can type.</b> Words work too: “quarter”, “8th”, “dotted half”, “quarter rest”. Counts can use <code>&amp;</code>, <code>+</code>, or <code>and</code>, and triplets can be <code>trip let</code> or <code>&amp; a</code>.</li>
+      <li><b>Assign online.</b> Share this page's link. Add <code>#ex3</code> to the end to open Exercise 3. Students check their own work, and answers stay saved on their device.</li>
+      <li><b>Print.</b> Each exercise prints as one page with blank count boxes. Turn on the answer key first to print a teacher copy.</li>
+      <li><b>Accepted answers.</b> Off-beat counts may include the beat number (<code>2&amp;</code>) or not (<code>&amp;</code>). Triplets may be written <code>trip let</code> or <code>&amp; a</code>.</li>
     </ul>
     <div class="row">
       <button id="keyBtn" aria-pressed="false">Show answer key</button>
-      <button id="printOne">🖨 Print this exercise</button>
-      <button id="printAll">🖨 Print all 10</button>
+      <button id="printOne">Print this exercise</button>
+      <button id="printAll">Print all 10</button>
     </div>
   </section>
 </main>
