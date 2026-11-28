@@ -391,16 +391,17 @@ $("#genBtn").addEventListener("click",()=>{
   msg.textContent=`New rhythms built around ${FOCUS_NAME[focus]}${sel2==="auto"?(st.lastResults&&st.lastResults.tricky.length?", where the last run stalled":" (no run yet, so a mix)"):""}. Same notes, new rhythm. Press again for another version.`;
 });
 $("#origBtn").addEventListener("click",()=>{st.rhythmEx=null;applyView();$("#optMsg").textContent="Back to the original rhythms."});
+function loadPart(name,text){const msg=$("#fileMsg");
+  try{const ex=parseMusicXML(String(text));st.userEx=ex;
+    let o=sel.querySelector('option[value="user"]');if(!o){o=document.createElement("option");o.value="user";sel.appendChild(o)}
+    o.textContent=`${ex.title} (your music)`;sel.value="user";setBase(ex);
+    msg.className="note-msg";msg.textContent=`Loaded ${ex.N} measures from ${name}. Sightline found ${ex.warnings.length} tricky spot${ex.warnings.length===1?"":"s"}.`;return true}
+  catch(err){msg.className="note-msg err";msg.textContent=err.message;return false}}
 $("#file").addEventListener("change",e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;const msg=$("#fileMsg");
   if(/\.mxl$/i.test(f.name)){msg.className="note-msg err";msg.textContent="That's a compressed .mxl file. Export it again as uncompressed MusicXML (.musicxml or .xml).";e.target.value="";return}
   const r=new FileReader();
-  r.onload=()=>{try{const ex=parseMusicXML(String(r.result));st.userEx=ex;
-      let o=sel.querySelector('option[value="user"]');if(!o){o=document.createElement("option");o.value="user";sel.appendChild(o)}
-      o.textContent=`${ex.title} (your music)`;sel.value="user";setBase(ex);
-      msg.className="note-msg";msg.textContent=`Loaded ${ex.N} measures from ${f.name}. Sightline found ${ex.warnings.length} tricky spot${ex.warnings.length===1?"":"s"}.`}
-    catch(err){msg.className="note-msg err";msg.textContent=err.message}
-    e.target.value=""};
+  r.onload=()=>{loadPart(f.name,r.result);e.target.value=""};
   r.onerror=()=>{msg.className="note-msg err";msg.textContent="Couldn't read that file. Try choosing it again."};
   r.readAsText(f);
 });
@@ -418,4 +419,7 @@ let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>
 syncOut();setBase(buildPiece(PIECES[st.pieceIdx]));
 st.hits={};simulate(rng(42)).forEach(t=>st.hits[t.i]=t.b-st.ex.events[t.i].abs);
 st.runKind="sample";st.results=scoreRun();st.lastResults=Object.assign({ex:st.ex},st.results);showReport();drawMarks();
+// music sent from the "Add Your Music" page
+try{const raw=sessionStorage.getItem("sightline-pending-part");if(raw){sessionStorage.removeItem("sightline-pending-part");
+  const p=JSON.parse(raw);if(loadPart(p.name,p.text))clearReport();document.getElementById("s1").scrollIntoView()}}catch(e){}
 })();

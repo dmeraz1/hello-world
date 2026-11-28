@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Add Your Music</title>
+<meta name="description" content="Load a MusicXML part from MuseScore, Finale, Sibelius or Noteflight and practice sight reading it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232F6FDB'/><text x='50' y='70' font-size='60' fill='white' text-anchor='middle'>♪</text></svg>">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="index.html"><span class="logo">♪</span>Sightline</a>
+  <nav class="sidenav" aria-label="Main">
+    <a href="index.html"><span class="sn emoji">🏠</span><span class="sl-t">Welcome</span></a>
+    <a href="exercises.html"><span class="sn n1">1</span><span class="sl-t">Sight-Reading Exercises<small>For students</small></span></a>
+    <a href="worksheet.html"><span class="sn n2">2</span><span class="sl-t">Worksheets<small>Rhythms &amp; counts</small></span></a>
+    <a href="add-music.html" aria-current="page"><span class="sn n3">3</span><span class="sl-t">Add Your Music<small>Use your band part</small></span></a>
+    <a href="scales.html"><span class="sn n4">4</span><span class="sl-t">Major Scales<small>All 12 keys</small></span></a>
+    <a href="strategies.html"><span class="sn emoji">💡</span><span class="sl-t">Sight-Reading Tips</span></a>
+  </nav>
+  <p class="side-note">Free sight-reading practice for band students and directors.</p>
+</aside>
+<div class="content">
+<main class="page" id="content">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="hi">📄 Add Your Music</span>
+      <h1>Practice with your own music</h1>
+      <p>Load a part from your band folder and Sightline turns it into a sight-reading exercise. Tricky rhythms are highlighted, measures disappear as you play, and you can tap along to find where you hesitate.</p>
+    </div>
+    <ol class="steps" aria-label="Three steps">
+      <li><span class="num n1">1</span>Export one part as MusicXML</li>
+      <li><span class="num n2">2</span>Choose the file below</li>
+      <li><span class="num n3">3</span>Tap along in Sight-Reading Exercises</li>
+    </ol>
+  </section>
+
+  <section class="card drop-card" aria-labelledby="up">
+    <h2 id="up">Choose your file</h2>
+    <label id="drop" class="drop">
+      <input id="upFile" type="file" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml">
+      <span class="drop-ico">🎼</span>
+      <b>Tap to choose a MusicXML file</b>
+      <span>or drag it here (.musicxml or .xml)</span>
+    </label>
+    <p id="upMsg" class="note-msg" role="status">Works best with one part (one instrument), in 4/4, up to 16 measures. Your file stays on your device. It is not uploaded anywhere.</p>
+  </section>
+
+  <section aria-labelledby="exp" class="stack">
+    <h2 id="exp">How to export MusicXML</h2>
+    <div class="strats">
+      <div class="card strat"><h3>MuseScore</h3><ul><li>Open the score and pick one part (Parts button).</li><li><b>File → Export</b>.</li><li>Choose <b>MusicXML</b>, then <b>Uncompressed (.musicxml)</b>.</li></ul></div>
+      <div class="card strat"><h3>Finale</h3><ul><li>Open the part you want.</li><li><b>File → Export → MusicXML</b>.</li><li>Choose <b>uncompressed</b> (.musicxml), not .mxl.</li></ul></div>
+      <div class="card strat"><h3>Sibelius</h3><ul><li>Open the part.</li><li><b>File → Export → MusicXML</b>.</li><li>Choose <b>Uncompressed</b>.</li></ul></div>
+      <div class="card strat"><h3>Noteflight / Flat.io</h3><ul><li>Open the score.</li><li>Use the <b>Export</b> or <b>Download</b> menu.</li><li>Pick <b>MusicXML</b>.</li></ul></div>
+    </div>
+    <p class="hint">Got a <b>.mxl</b> file? That's compressed MusicXML. Export it again and choose the uncompressed option. Triplets and parts in other time signatures aren't supported in the trainer yet.</p>
+  </section>
+</main>
+<footer class="sitefoot">Sightline · free sight-reading practice for band students and directors</footer>
+</div>
+</div>
+<script src="add-music.js"></script>
+</body>
+</html>

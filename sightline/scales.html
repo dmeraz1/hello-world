@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Major Scales</title>
+<meta name="description" content="All 12 major scales with key signatures and note names, written for your band instrument.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232F6FDB'/><text x='50' y='70' font-size='60' fill='white' text-anchor='middle'>♪</text></svg>">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="layout">
+<aside class="side">
+  <a class="brand" href="index.html"><span class="logo">♪</span>Sightline</a>
+  <nav class="sidenav" aria-label="Main">
+    <a href="index.html"><span class="sn emoji">🏠</span><span class="sl-t">Welcome</span></a>
+    <a href="exercises.html"><span class="sn n1">1</span><span class="sl-t">Sight-Reading Exercises<small>For students</small></span></a>
+    <a href="worksheet.html"><span class="sn n2">2</span><span class="sl-t">Worksheets<small>Rhythms &amp; counts</small></span></a>
+    <a href="add-music.html"><span class="sn n3">3</span><span class="sl-t">Add Your Music<small>Use your band part</small></span></a>
+    <a href="scales.html" aria-current="page"><span class="sn n4">4</span><span class="sl-t">Major Scales<small>All 12 keys</small></span></a>
+    <a href="strategies.html"><span class="sn emoji">💡</span><span class="sl-t">Sight-Reading Tips</span></a>
+  </nav>
+  <p class="side-note">Free sight-reading practice for band students and directors.</p>
+</aside>
+<div class="content">
+<main class="page" id="content">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="hi">🎹 Major Scales</span>
+      <h1>Know your scales, read faster</h1>
+      <p>When you know a key's scale by heart, its sharps and flats stop surprising you in new music. Pick your instrument and a concert key to see the scale <b>as written for you</b>.</p>
+    </div>
+    <div class="card guide">
+      <label class="lbl" for="inst">My instrument</label>
+      <select id="inst"></select>
+      <p class="hint">Band directors: call out a concert key, and each section picks its instrument to see its own written scale.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="pickk">
+    <h2 id="pickk">Choose a concert key</h2>
+    <div id="keyGrid" class="keygrid" role="group" aria-label="Concert keys"></div>
+  </section>
+
+  <section class="card stage-plain" aria-labelledby="scaleTitle">
+    <h2 id="scaleTitle">Scale</h2>
+    <p id="scaleInst" class="hint"></p>
+    <svg id="scaleSvg" class="scale-svg" role="img" aria-label="Scale on the treble staff"></svg>
+    <div class="scale-facts">
+      <div><span class="lbl">Notes</span><p id="scaleNotes" class="big-notes"></p></div>
+      <div><span class="lbl">Key signature</span><p id="scaleSig"></p></div>
+    </div>
+    <div class="row">
+      <button id="playScale" class="go">▶ Play (up and down)</button>
+      <div class="ctl" style="flex:1 1 200px"><label for="bpm">Speed <output id="bpmOut">90 bpm</output></label><input id="bpm" type="range" min="50" max="160" step="5" value="90"></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="sct">
+    <h2 id="sct">Scale practice tips</h2>
+    <ul class="dir-list">
+      <li><b>Say the note names</b> out loud before you play, including the sharps and flats.</li>
+      <li><b>Play it slowly</b> with a metronome, up and down, then try it in eighth notes.</li>
+      <li><b>Add one new scale a week</b>. Most bands start with concert B♭, E♭, F, and A♭.</li>
+      <li><b>Look for it in your music</b>: after you learn a key, practice sight reading something in that key in <a href="exercises.html">Sight-Reading Exercises</a> (use the Key menu).</li>
+    </ul>
+  </section>
+</main>
+<footer class="sitefoot">Sightline · free sight-reading practice for band students and directors</footer>
+</div>
+</div>
+<script src="scales.js"></script>
+</body>
+</html>
