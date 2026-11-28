@@ -31,6 +31,7 @@ The `sightline/` folder is a separate site for students:
 
 - `sightline/index.html` — the practice tool (choose music, load your own MusicXML part, change key, generate new rhythms, Tap Along)
 - `sightline/strategies.html` — sight-reading practice tips
+- `sightline/worksheet.html` + `worksheet.js` — 10-exercise rhythm worksheet (name + count each note/rest), with self-check, answer key, and print layout
 - `sightline/app.js`, `sightline/styles.css` — logic and styles
 
 Once Pages is on, it's live at `https://dmeraz1.github.io/hello-world/sightline/`.

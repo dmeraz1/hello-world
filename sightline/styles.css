@@ -183,3 +183,60 @@ button:disabled{opacity:.45;cursor:default}
 .sitefoot{text-align:center;color:var(--muted);font-size:13.5px;padding:8px 16px 32px}
 
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ev,.warn,.pad{transition:none}}
+
+/* ---------- rhythm worksheet ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.guide{gap:10px;padding:18px}
+.counts{border-collapse:collapse;font-size:14px;width:100%}
+.counts th{text-align:left;font-weight:600;color:var(--muted);padding:4px 8px 4px 0;white-space:nowrap}
+.counts td{font-family:var(--f-mono);font-size:13px;padding:4px 6px;border-left:1px solid var(--line);white-space:nowrap}
+@media (max-width:480px){.counts td{font-size:11.5px;padding:4px 3px}}
+.who-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.who label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--muted)}
+.who input,.ans input{font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-width:0}
+.total{font:600 18px var(--f-display);padding:12px 16px;border-radius:14px;background:var(--mint-soft)}
+.exercises{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px}
+.ex{gap:10px}
+.ex-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ex-head h2{font-size:20px;display:flex;align-items:center;gap:10px}
+.exn{flex:none;width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;background:var(--ghost);color:#fff;font:600 14px var(--f-display)}
+.exn.sm{width:22px;height:22px;font-size:12px;background:var(--ink);color:var(--paper)}
+.score{font:600 14px var(--f-mono);padding:3px 10px;border-radius:999px}
+.score.full{background:var(--mint-soft);color:var(--ok)}
+.score.part{background:var(--coral-soft);color:var(--miss)}
+.rhythm{width:100%;height:auto;display:block;background:var(--bg-2);border-radius:12px}
+.rline{stroke:var(--ink);stroke-width:1.4}
+.beat{fill:var(--muted);font:500 10px var(--f-mono)}
+.bub{fill:var(--ink)}
+.bubt{fill:var(--paper);font:600 11px var(--f-body)}
+.answers{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.ans{display:grid;grid-template-columns:auto minmax(0,2.2fr) minmax(60px,1fr);gap:6px;align-items:center}
+.ans select{font-size:14px;padding:8px 6px;min-width:0;width:100%}
+.ans input{font-size:14px;padding:8px;width:100%;font-family:var(--f-mono)}
+.ans .key{grid-column:2 / -1;font-size:13px;color:var(--ok);background:var(--mint-soft);padding:3px 8px;border-radius:8px}
+.right{border-color:var(--ok)!important;box-shadow:0 0 0 2px var(--mint-soft)}
+.wrong{border-color:var(--miss)!important;box-shadow:0 0 0 2px var(--coral-soft)}
+.dir-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--muted)}
+.dir-list b{color:var(--ink)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+@media print{
+  @page{margin:12mm}
+  :root{--bg:#fff;--bg-2:#fff;--paper:#fff;--ink:#000;--muted:#333;--line:#999;--shadow:none}
+  body{font-size:12px}
+  .topbar,.sitefoot,.no-print,.hint,.score,.total{display:none!important}
+  .page{padding:0;gap:10px;max-width:none}
+  .hero{background:none;padding:0;grid-template-columns:1.2fr 1fr;gap:12px}
+  .hero h1{font-size:26px}.hero-copy p{font-size:12px}.hi{box-shadow:none;padding:0}
+  .card{box-shadow:none;border:1px solid #999;padding:10px;border-radius:8px}
+  .exercises{grid-template-columns:1fr 1fr;gap:8px}
+  .ex{break-inside:avoid}
+  .rhythm{background:none}
+  .answers{grid-template-columns:1fr 1fr}
+  .ans select{appearance:none;-webkit-appearance:none;color:transparent;border:0;border-bottom:1px solid #000;border-radius:0}
+  .ans input{border:0;border-bottom:1px solid #000;border-radius:0}
+  .right,.wrong{border-color:#000!important;box-shadow:none!important}
+  .ans input::placeholder{color:transparent}
+  .ans .key{background:none;color:#000;grid-column:2 / -1}
+  .who input{border:0;border-bottom:1px solid #000;border-radius:0}
+}

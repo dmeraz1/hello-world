@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rhythm Worksheet</title>
+<meta name="description" content="A printable and interactive rhythm worksheet: 10 exercises where students name each note or rest and write its count. Includes an answer key for band directors.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232F6FDB'/><text x='50' y='70' font-size='60' fill='white' text-anchor='middle'>♪</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./"><span class="logo">♪</span>Sightline</a>
+    <nav class="nav" aria-label="Main">
+      <a href="./">Practice</a>
+      <a href="strategies.html">Sight-Reading Tips</a>
+      <a href="worksheet.html" aria-current="page">Rhythm Worksheet</a>
+    </nav>
+  </div>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="hi">✏️ Rhythm Worksheet</span>
+      <h1>Name it. Count it.</h1>
+      <p>Ten short rhythms in 4/4. For every numbered note or rest, choose its <b>name</b> and write its <b>count</b>, the beat where it starts (like <b>1</b>, <b>2&amp;</b>, or <b>3e</b>). Then press <b>Check my answers</b>.</p>
+    </div>
+    <div class="card guide" aria-labelledby="cg">
+      <h3 id="cg">Counting guide</h3>
+      <table class="counts">
+        <tr><th scope="row">Quarters</th><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+        <tr><th scope="row">Eighths</th><td>1 &amp;</td><td>2 &amp;</td><td>3 &amp;</td><td>4 &amp;</td></tr>
+        <tr><th scope="row">Sixteenths</th><td>1 e &amp; a</td><td>2 e &amp; a</td><td>3 e &amp; a</td><td>4 e &amp; a</td></tr>
+      </table>
+      <p class="hint">Write the count where each note or rest <i>starts</i>. For notes on “&amp;”, “2&amp;” and just “&amp;” both count as correct.</p>
+    </div>
+  </section>
+
+  <section class="card who" aria-label="Student information">
+    <div class="who-grid">
+      <label>Name<input id="wName" autocomplete="name"></label>
+      <label>Class / Period<input id="wClass"></label>
+      <label>Date<input id="wDate"></label>
+    </div>
+    <div class="row no-print">
+      <button id="checkBtn" class="go">✓ Check my answers</button>
+      <button id="clearBtn">Clear</button>
+      <button id="printBtn">🖨 Print</button>
+    </div>
+    <p id="total" class="total" role="status" hidden></p>
+  </section>
+
+  <div id="exercises" class="exercises"></div>
+
+  <section class="card director no-print" aria-labelledby="bd">
+    <div class="card-head"><span class="icon" style="background:var(--sun-soft)">🎼</span><div><h2 id="bd">For band directors</h2><p>Use this worksheet however fits your rehearsal.</p></div></div>
+    <ul class="dir-list">
+      <li><b>Assign it online.</b> Share the link to this page. Students answer on a phone, tablet, or laptop and check their own work. Answers stay saved on their device.</li>
+      <li><b>Print it.</b> Press Print for a paper copy with blank answer boxes. Turn on the answer key first to print a teacher copy.</li>
+      <li><b>Project it.</b> Put it on the board as a warm-up and count each exercise together as a section.</li>
+      <li><b>Follow up.</b> Have students tap the same rhythms on the <a href="./#tap">Tap Along</a> page, and review the <a href="strategies.html">sight-reading tips</a>.</li>
+    </ul>
+    <div class="row"><button id="keyBtn" aria-pressed="false">Show answer key</button></div>
+  </section>
+</main>
+<footer class="sitefoot">Sightline · a sight-reading practice guide · <a href="./">Practice</a> · <a href="strategies.html">Sight-Reading Tips</a></footer>
+<script src="worksheet.js"></script>
+</body>
+</html>
