@@ -123,21 +123,28 @@ function measureEl(ex,mi,slot){
   box.appendChild(svg);
   const row=document.createElement("div");row.className="cnts";row.style.paddingLeft=pre+"px";
   ms.items.forEach((it,i)=>{const id=`x${ex.n}m${mi+1}n${i+1}`,wrap=document.createElement("span");wrap.className="cslot";wrap.style.width=slot+"px";
-    wrap.innerHTML=`<input id="${id}" class="cin" data-ans="${it.count}" data-m="${mi}" data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6" enterkeyhint="next" aria-label="Exercise ${ex.n}, measure ${mi+1}, ${it.tok.endsWith("r")?"rest":"note"} ${i+1}: count"><span class="ans" hidden>${it.count}</span>`;
+    wrap.innerHTML=`<input id="${id}" class="cin" data-ans="${it.count}" data-m="${mi}" data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6" enterkeyhint="next" aria-label="Exercise ${ex.n}, measure ${mi+1}, ${it.tok.endsWith("r")?"rest":"note"} ${i+1}: count"><span class="ans" hidden>${shown(it.count)}</span>`;
     row.appendChild(wrap)});
   box.appendChild(row);
   return box;
 }
 
 /* ---------- checking ---------- */
-const SYLALT={"":[""],e:["e"],"&":["&"],a:["a"],trip:["trip","tri","la","&"],let:["let","le","li","a"]};
+const SYSTEMS={
+  standard:{name:"Standard",alt:{"":[""],e:["e"],"&":["&"],a:["a"],trip:["trip","tri","&"],let:["let","le","a"]},show:{"":"",e:"e","&":"&",a:"a",trip:"trip",let:"let"},
+    dir:'<span class="mono">1 e &amp; a</span> for sixteenths, <span class="mono">1 &amp;</span> for eighths, <span class="mono">1 trip let</span> for triplets'},
+  eastman:{name:"Eastman",alt:{"":[""],e:["ta"],"&":["te"],a:["ta"],trip:["la"],let:["li"]},show:{"":"",e:"ta","&":"te",a:"ta",trip:"la",let:"li"},
+    dir:'<span class="mono">1 ta te ta</span> for sixteenths, <span class="mono">1 te</span> for eighths, <span class="mono">1 la li</span> for triplets'}
+};
+let SYS="standard";try{const v=localStorage.getItem("sightline-count-system");if(SYSTEMS[v])SYS=v}catch(e){}
+const shown=ans=>{const m=ans.match(/^(\d)(.*)$/);return m[1]+SYSTEMS[SYS].show[m[2]]};
 function countMatch(given,ans){
-  const tok=given.toLowerCase().replace(/[()\s]/g,"").replace(/and|\+|n$/g,"&");if(!tok)return false;
+  let tok=given.toLowerCase().replace(/[()\s]/g,"");if(SYS==="standard")tok=tok.replace(/and|\+|n$/g,"&");if(!tok)return false;
   const m=ans.match(/^(\d)(.*)$/),beat=m[1],syl=m[2];
   const t=tok.match(/^(\d?)([a-z&]*)$/);if(!t)return false;
   if(t[1]&&t[1]!==beat)return false;
   if(!t[1]&&syl==="")return false; // on-beat notes need the beat number
-  return SYLALT[syl].includes(t[2]);
+  return SYSTEMS[SYS].alt[syl].includes(t[2]);
 }
 
 /* ---------- build the page ---------- */
@@ -151,7 +158,7 @@ EXS.forEach((ex,ei)=>{
       <div class="paper-title"><span class="paper-kicker">Sightline · Rhythm Counting</span><h2 id="h${ex.n}">Exercise ${ex.n}</h2><span class="paper-level">${LEVEL(ex.n)} · 10 measures · 4/4</span></div>
       <div class="paper-who"><label>Name<input class="wName"></label><label>Date<input class="wDate"></label><label>Period<input class="wClass"></label></div>
     </header>
-    <p class="paper-inst"><b>Directions:</b> Write the count under every note and rest. Counts: <span class="mono">1 e &amp; a</span> for sixteenths, <span class="mono">1 &amp;</span> for eighths, <span class="mono">1 trip let</span> for triplets.</p>
+    <p class="paper-inst"><b>Directions:</b> Write the count under every note and rest using the <b class="sysname">${SYSTEMS[SYS].name}</b> system: <span class="sysdir">${SYSTEMS[SYS].dir}</span>.</p>
     <div class="flow" role="group" aria-label="Exercise ${ex.n} music"></div>
     <footer class="paper-foot"><span class="score" aria-live="polite"></span><span>Sightline</span></footer>`;
   holder.appendChild(pg);
@@ -192,11 +199,24 @@ $("#clearBtn").addEventListener("click",()=>{if(!confirm(`Clear your counts for 
   pg.querySelectorAll(".nt,.meas").forEach(n=>n.classList.remove("bad","good","has-bad"));
   pg.querySelector(".score").textContent="";$$(".extab")[active].querySelector(".tabscore").textContent="";$$(".extab")[active].classList.remove("done");
   $("#total").hidden=true;save()});
+function setSystem(v){
+  SYS=v;try{localStorage.setItem("sightline-count-system",v)}catch(e){}
+  $$(".sysbtn").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sys===v));
+  $$(".sysname").forEach(x=>x.textContent=SYSTEMS[v].name);$$(".sysdir").forEach(x=>x.innerHTML=SYSTEMS[v].dir);
+  $$(".cslot").forEach(c=>{const i=c.querySelector(".cin");c.querySelector(".ans").textContent=shown(i.dataset.ans)});
+  // marks from the other system no longer apply
+  $$(".cin").forEach(i=>{i.classList.remove("right","wrong","empty");i.removeAttribute("aria-invalid")});
+  $$(".nt,.meas").forEach(n=>n.classList.remove("bad","good","has-bad"));$$(".paper .score").forEach(x=>x.textContent="");
+  $$(".tabscore").forEach(x=>x.textContent="");$$(".extab").forEach(x=>x.classList.remove("done"));$("#total").hidden=true;
+}
+$$(".sysbtn").forEach(b=>b.addEventListener("click",()=>setSystem(b.dataset.sys)));
 function showKey(on){keyOn=on;$("#keyBtn").setAttribute("aria-pressed",on);$("#keyBtn").textContent=on?"Hide answer key":"Show answer key";
   $$(".cslot .ans").forEach(k=>k.hidden=!on);document.body.classList.toggle("key-on",on)}
 $("#keyBtn").addEventListener("click",()=>showKey(!keyOn));
-function printIt(all){document.body.classList.toggle("print-all",all);window.print()}
-window.addEventListener("afterprint",()=>document.body.classList.remove("print-all"));
+function printIt(all){document.body.classList.toggle("print-all",all);layoutFor(40,!all);
+  const nodes=all?$$(".paper"):[$(`#ex${EXS[active].n}`)];
+  window.sightlinePrint(nodes,all?"Sightline worksheets 1-10":`Sightline worksheet ${EXS[active].n}`,all?"print-all":"",t=>{const x=$("#total");x.hidden=false;x.className="total good";x.textContent=t})
+    .finally(()=>{document.body.classList.remove("print-all");SLOT=0;layout()})}
 $("#printOne").addEventListener("click",()=>printIt(false));
 $("#printAll").addEventListener("click",()=>printIt(true));
 
@@ -220,7 +240,7 @@ function restore(){try{const d=JSON.parse(localStorage.getItem(KEY)||"{}");
 document.addEventListener("input",e=>{const c=["wName","wDate","wClass"].find(c=>e.target.classList.contains(c));
   if(c)$$("."+c).forEach(i=>{if(i!==e.target)i.value=e.target.value});if(e.target.closest(".paper"))save()});
 
-layout();
+layout();setSystem(SYS);
 let start=0;try{start=Math.min(9,Math.max(0,+localStorage.getItem(KEY+"-active")||0))}catch(e){}
 const hash=location.hash.match(/^#ex(\d+)$/);if(hash)start=Math.min(9,Math.max(0,+hash[1]-1));
 show(start);

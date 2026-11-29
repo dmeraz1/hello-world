@@ -18,9 +18,9 @@
   <a class="brand" href="index.html"><span class="logo">♪</span>Sightline</a>
   <nav class="sidenav" aria-label="Main">
     <a href="index.html"><span class="sn home" aria-hidden="true">⌂</span><span class="sl-t">Welcome</span></a>
-    <a href="exercises.html"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Tap along or play</small></span></a>
+    <a href="exercises.html"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Any band instrument</small></span></a>
     <a href="worksheet.html" aria-current="page"><span class="sn" aria-hidden="true">2</span><span class="sl-t">Worksheets<small>Rhythm counting</small></span></a>
-    <a href="add-music.html"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>PDF or photo of your part</small></span></a>
+    <a href="add-music.html"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>Hear it and count it</small></span></a>
     <a href="scales.html"><span class="sn" aria-hidden="true">4</span><span class="sl-t">Major Scales<small>Clarinet full range</small></span></a>
     <span class="side-sep" aria-hidden="true"></span>
     <a href="strategies.html"><span class="sn home" aria-hidden="true">?</span><span class="sl-t">Sight-Reading Tips</span></a>
@@ -35,6 +35,30 @@
     <p class="lede">Ten exercises, each a continuous line of ten measures in 4/4, mixing quarter notes, half notes, triplets, sixteenths, and syncopation. Write the count under every note and rest. Students can type on a computer or phone, or print the page and use a pencil.</p>
   </header>
 
+  <section class="card no-print" aria-labelledby="sys">
+    <div class="sys-head">
+      <div><h2 id="sys">Choose your counting system</h2><p class="hint">Use the system your band director teaches. Answers are checked in the system you pick.</p></div>
+      <div class="seg" role="group" aria-label="Counting system">
+        <button class="sysbtn" data-sys="standard" aria-pressed="true">Standard</button>
+        <button class="sysbtn" data-sys="eastman" aria-pressed="false">Eastman</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="systable">
+        <thead><tr><th scope="col">Rhythm</th><th scope="col">Standard</th><th scope="col">Eastman</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Quarter notes</th><td>1 2 3 4</td><td>1 2 3 4</td></tr>
+          <tr><th scope="row">Eighth notes</th><td>1 &amp; 2 &amp;</td><td>1 te 2 te</td></tr>
+          <tr><th scope="row">Sixteenth notes</th><td>1 e &amp; a</td><td>1 ta te ta</td></tr>
+          <tr><th scope="row">Eighth-note triplets</th><td>1 trip let</td><td>1 la li</td></tr>
+          <tr><th scope="row">Eighth + two sixteenths</th><td>1 &amp; a</td><td>1 te ta</td></tr>
+          <tr><th scope="row">Syncopation (8th, quarter, 8th; held beat in parentheses)</th><td>1 &amp; (2) &amp;</td><td>1 te (2) te</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">In both systems you write the count where each note or rest <i>starts</i>. You may leave off the beat number on off-beats (<code>&amp;</code> or <code>te</code> instead of <code>2&amp;</code> or <code>2te</code>).</p>
+  </section>
+
   <div class="ws-bar no-print">
     <nav id="exTabs" class="extabs" aria-label="Choose an exercise"></nav>
     <div class="toolbar">
@@ -44,7 +68,7 @@
       <button id="prevBtn" aria-label="Previous exercise">← Prev</button>
       <button id="nextBtn" aria-label="Next exercise">Next →</button>
     </div>
-    <p class="hint">Typing tip: press <kbd>Space</kbd> or <kbd>Enter</kbd> to move to the next note, and <kbd>Backspace</kbd> in an empty box to go back. You can write <code>&amp;</code>, <code>+</code>, or <code>and</code>.</p>
+    <p class="hint">Typing tip: press <kbd>Space</kbd> or <kbd>Enter</kbd> to move to the next note, and <kbd>Backspace</kbd> in an empty box to go back. In Standard you can write <code>&amp;</code>, <code>+</code>, or <code>and</code>.</p>
     <p id="total" class="total" role="status" hidden></p>
   </div>
 
@@ -55,7 +79,8 @@
     <ul class="dir-list">
       <li><b>Assign online.</b> Share this page's link. Add <code>#ex3</code> to the end to open Exercise 3. Students check their own work, and answers stay saved on their device.</li>
       <li><b>Print.</b> Each exercise prints as one page with blank count boxes. Turn on the answer key first to print a teacher copy.</li>
-      <li><b>Accepted answers.</b> Off-beat counts may include the beat number (<code>2&amp;</code>) or not (<code>&amp;</code>). Triplets may be written <code>trip let</code> or <code>&amp; a</code>.</li>
+      <li><b>Two counting systems.</b> Students choose Standard (<code>1 e &amp; a</code>, triplets <code>1 trip let</code>) or Eastman (<code>1 ta te ta</code>, triplets <code>1 la li</code>). The answer key and printouts follow the chosen system.</li>
+      <li><b>Accepted answers.</b> Off-beat counts may include the beat number (<code>2&amp;</code>, <code>2te</code>) or not. In Standard, <code>+</code> and <code>and</code> also work.</li>
     </ul>
     <div class="row">
       <button id="keyBtn" aria-pressed="false">Show answer key</button>
@@ -67,6 +92,7 @@
 <footer class="sitefoot">Sightline · free sight-reading practice for band students and directors</footer>
 </div>
 </div>
+<script src="print.js"></script>
 <script src="worksheet.js"></script>
 </body>
 </html>

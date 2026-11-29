@@ -1,5 +1,6 @@
 /* Sightline: clarinet full-range major scales in sixteenth notes.
-   Pattern: lowest tonic → up to the top of the range → down to the bottom (low E) → back up to the tonic.
+   Line 1 ascends from the lowest tonic to the top of the range, line 2 descends to low E,
+   line 3 climbs back to the tonic, so each direction reads on a single line.
    Written pitch for B♭ clarinet; playback sounds at concert pitch (a whole step lower). */
 (function(){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -14,58 +15,55 @@ const keyName=f=>{const l=tonicLetter(f);return l+accTxt(keyMap(f)[l]||0)};
 const norm=f=>f>6?f-12:f<-6?f+12:f;
 const ORDER=[-2,-3,-1,-4,0,-5,1,-6,2,5,3,4]; // concert keys, in the order most bands learn them
 const LOW=52; // written E3, the clarinet's lowest note
-const TOPS={g6:{midi:91,label:"Low E to high G"},c7:{midi:96,label:"Low E to high C"}};
+const TOPS={g6:91,c7:96};
 let st={concert:-2,top:"g6",names:false};
 
 function noteAt(step,km){const dia=step+30,L=LET[((dia%7)+7)%7],oct=Math.floor(dia/7),alt=km[L]||0;
   return {step,L,alt,oct,midi:12*(oct+1)+PC[LET.indexOf(L)]+alt}}
 function buildScale(f){
-  const km=keyMap(f),top=TOPS[st.top].midi,all=[];
-  for(let s=-8;s<=20;s++){const n=noteAt(s,km);if(n.midi>=LOW&&n.midi<=top)all.push(n)}
-  const t=tonicLetter(f),ti=all.findIndex(n=>n.L===t);
-  const seq=all.slice(ti).concat(all.slice(0,-1).reverse(),all.slice(1,ti+1));
-  // all sixteenths; the final tonic fills the rest of its beat, then rests to the bar line
-  const notes=[];let pos=0;
-  seq.forEach((n,i)=>{const last=i===seq.length-1;let tok="s",len=1;
-    if(last){const r=4-(pos%4);tok={1:"s",2:"e",3:"de",4:"q"}[r];len=r}
-    notes.push(Object.assign({tok,pos,len,idx:i},n));pos+=len});
-  const rests=[];while(pos%16){const r=16-(pos%16),beatAligned=pos%4===0;
-    const len=beatAligned&&r>=8&&pos%8===0?8:4-(pos%4)||4;rests.push({tok:len===8?"hr":"qr",pos,len,rest:true});pos+=len}
-  return {notes,rests,total:pos,km,f,all};
+  const km=keyMap(f),all=[];
+  for(let s=-8;s<=20;s++){const n=noteAt(s,km);if(n.midi>=LOW&&n.midi<=TOPS[st.top])all.push(n)}
+  const ti=all.findIndex(n=>n.L===tonicLetter(f)),top=all.length-1;
+  const parts=[["Ascending",all.slice(ti)],["Descending",all.slice(0,top).reverse()]];
+  if(ti>0)parts.push(["Back to the tonic",all.slice(1,ti+1)]);
+  // each line: sixteenths, the last note fills its beat, then rests to the bar line
+  let idx=0,offset=0;const segs=[];
+  parts.forEach(([label,seq])=>{const notes=[],rests=[];let pos=0;
+    seq.forEach((n,i)=>{let tok="s",len=1;if(i===seq.length-1){const r=4-(pos%4);tok={1:"s",2:"e",3:"de",4:"q"}[r];len=r}
+      notes.push(Object.assign({tok,pos,len,idx:idx++,g:offset+pos},n));pos+=len});
+    while(pos%16){const len=pos%8===0&&16-(pos%16)>=8?8:4;rests.push({tok:len===8?"hr":"qr",pos});pos+=len}
+    segs.push({label,notes,rests,measures:pos/16,offset});offset+=pos});
+  return {segs,notes:segs.flatMap(s=>s.notes),total:offset,f,all};
 }
 
-/* ---------- engraving ---------- */
+/* ---------- engraving: one line per direction ---------- */
 function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
 function draw(sc){
-  const wrap=$("#scaleWrap"),W=Math.max(320,wrap.clientWidth),perSys=W<720?1:2,M=sc.total/16,systems=Math.ceil(M/perSys);
-  const sysH=st.names?196:176,top=78,n=Math.abs(sc.f),keyW=n*10;
-  const svg=$("#scaleSvg");svg.innerHTML="";svg.setAttribute("viewBox",`0 0 ${W} ${systems*sysH+10}`);svg.setAttribute("width",W);svg.setAttribute("height",systems*sysH+10);
-  const xs=[],ys=[];
-  for(let S=0;S<systems;S++){
+  const wrap=$("#scaleWrap"),W=Math.max(760,wrap.clientWidth-12),n=Math.abs(sc.f),keyW=n*10;
+  const sysH=st.names?200:182,top=86,lines=sc.segs.length;
+  const svg=$("#scaleSvg");svg.innerHTML="";svg.setAttribute("viewBox",`0 0 ${W} ${lines*sysH+6}`);svg.setAttribute("width",W);svg.setAttribute("height",lines*sysH+6);
+  let mNum=1;
+  sc.segs.forEach((seg,S)=>{
     const y0=S*sysH+top,yOf=s=>y0+40-s*5,first=S===0;
-    const left=44+keyW+(first?26:6),mFirst=S*perSys,mHere=Math.min(perSys,M-mFirst),mw=(W-left-8)/perSys,right=left+mw*mHere;
+    const left=44+keyW+(first?26:6),mw=(W-left-8)/2,right=left+mw*seg.measures;
+    const lab=el("text",{class:"seglabel",x:4,y:y0-56},svg);lab.textContent=seg.label;
     for(let i=0;i<5;i++)el("line",{class:"sl",x1:4,x2:right,y1:y0+i*10,y2:y0+i*10},svg);
     el("line",{class:"bar",x1:4,x2:4,y1:y0,y2:y0+40},svg);
     const c=el("text",{class:"clef",x:7,y:y0+33},svg);c.textContent="𝄞";
     const steps=sc.f>0?SHARP_STEPS:FLAT_STEPS;
     for(let k=0;k<n;k++){const t=el("text",{class:"acc",x:40+k*10,y:yOf(steps[k])+(sc.f>0?5:3)},svg);t.textContent=sc.f>0?"♯":"♭"}
     if(first)for(const yy of [y0+19,y0+39]){const t=el("text",{class:"tsig",x:46+keyW,y:yy},svg);t.textContent="4"}
-    for(let m=0;m<mHere;m++){const x=left+mw*(m+1),lastM=mFirst+m===M-1;
+    for(let m=0;m<seg.measures;m++){const x=left+mw*(m+1),lastM=S===lines-1&&m===seg.measures-1;
       el("line",{class:"bar"+(lastM?" end":""),x1:x,x2:x,y1:y0,y2:y0+40},svg);if(lastM)el("line",{class:"bar",x1:x-6,x2:x-6,y1:y0,y2:y0+40},svg);
-      const mn=el("text",{class:"mnum",x:left+mw*m+2,y:y0-50},svg);mn.textContent=mFirst+m+1}
-    const unit=(mw-16)/16;
-    const xOf=pos=>{const m=Math.floor(pos/16)-mFirst;return left+mw*m+10+(pos%16)*unit+unit*.4};
-    // notes on this system
-    const here=sc.notes.filter(nt=>Math.floor(nt.pos/16)>=mFirst&&Math.floor(nt.pos/16)<mFirst+mHere);
-    here.forEach(nt=>{xs[nt.idx]=xOf(nt.pos);ys[nt.idx]=yOf(nt.step);nt.sys=S});
-    sc.rests.filter(r=>Math.floor(r.pos/16)>=mFirst&&Math.floor(r.pos/16)<mFirst+mHere).forEach(r=>{const x=xOf(r.pos)+4;
+      const mn=el("text",{class:"mnum",x:left+mw*m+2,y:y0-40},svg);mn.textContent=mNum++}
+    const unit=(mw-16)/16,xOf=pos=>left+mw*Math.floor(pos/16)+10+(pos%16)*unit+unit*.4,xs={},ys={};
+    seg.notes.forEach(nt=>{xs[nt.idx]=xOf(nt.pos);ys[nt.idx]=yOf(nt.step)});
+    seg.rests.forEach(r=>{const x=xOf(r.pos)+4;
       if(r.tok==="hr")el("rect",{class:"rblock",x:x-6,y:y0+15,width:12,height:5},svg);
       else el("path",{class:"rest",d:`M${x-2} ${y0+8} l5 6 l-4 5 l5 7 c-5 -3 -8 1 -4 5`},svg)});
-    // beam groups = one beat
-    const groups={};here.forEach(nt=>{const k=Math.floor(nt.pos/4);(groups[k]=groups[k]||[]).push(nt)});
+    const groups={};seg.notes.forEach(nt=>{const k=Math.floor(nt.pos/4);(groups[k]=groups[k]||[]).push(nt)});
     Object.values(groups).forEach(g=>{
-      const avg=g.reduce((a,nt)=>a+nt.step,0)/g.length,up=avg<4;
-      const sx=nt=>xs[nt.idx]+(up?5.4:-5.4);
+      const avg=g.reduce((a,nt)=>a+nt.step,0)/g.length,up=avg<4,sx=nt=>xs[nt.idx]+(up?5.4:-5.4);
       const beamY=up?Math.min(...g.map(nt=>ys[nt.idx]))-30:Math.max(...g.map(nt=>ys[nt.idx]))+30;
       g.forEach(nt=>{const x=xs[nt.idx],y=ys[nt.idx],gN=el("g",{class:"snote",id:"sn"+nt.idx},svg);
         for(let s=-2;s>=nt.step;s-=2)el("line",{class:"ledger",x1:x-9,x2:x+9,y1:yOf(s),y2:yOf(s)},gN);
@@ -76,7 +74,7 @@ function draw(sc){
         el("line",{class:"stem",x1:sx(nt),x2:sx(nt),y1:y,y2:single?(up?y-30:y+30):beamY},gN);
         if(single&&nt.tok!=="q"){const d=up?1:-1,ye=up?y-30:y+30;el("path",{class:"flag",d:`M${sx(nt)} ${ye} c1 ${6*d} 9 ${8*d} 7 ${17*d}`},gN);
           if(nt.tok==="s")el("path",{class:"flag",d:`M${sx(nt)} ${ye+7*d} c1 ${6*d} 9 ${8*d} 7 ${17*d}`},gN)}
-        if(st.names){const t=el("text",{class:"sname",x,y:y0+112,"text-anchor":"middle"},gN);t.textContent=nt.L+accTxt(nt.alt)}
+        if(st.names){const t=el("text",{class:"sname",x,y:y0+116,"text-anchor":"middle"},gN);t.textContent=nt.L+accTxt(nt.alt)}
       });
       if(g.length>1){const x0=sx(g[0]),x1=sx(g[g.length-1]),th=4.2,y1=up?beamY:beamY-th,d=up?1:-1;
         el("rect",{class:"beam",x:x0-.6,y:y1,width:x1-x0+1.2,height:th},svg);
@@ -84,7 +82,7 @@ function draw(sc){
           if(g[k+1]&&g[k+1].tok==="s")el("rect",{class:"beam",x:sx(g[k])-.6,y:y1+6.5*d,width:sx(g[k+1])-sx(g[k])+1.2,height:th},svg);
           else if(!(g[k-1]&&g[k-1].tok==="s")){const a=k===0?sx(g[k])-.6:sx(g[k])-7;el("rect",{class:"beam",x:a,y:y1+6.5*d,width:7.6,height:th},svg)}}}
     });
-  }
+  });
 }
 
 function render(){
@@ -98,19 +96,19 @@ function render(){
 }
 
 /* ---------- playback at concert pitch ---------- */
-let ctx=null,raf=0,t0=0,sched=null;
+let ctx=null,raf=0,sched=null;
 function play(){
   if(sched){stopPlay();return}
   try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
-  const bpm=+$("#bpm").value,six=60/bpm/4;t0=ctx.currentTime+.15;
-  sched=st.sc.notes.map(nt=>{const t=t0+nt.pos*six,dur=nt.len*six,o=ctx.createOscillator(),g=ctx.createGain();
+  const bpm=+$("#bpm").value,six=60/bpm/4,t0=ctx.currentTime+.15;
+  sched=st.sc.notes.map(nt=>{const t=t0+nt.g*six,dur=nt.len*six,o=ctx.createOscillator(),g=ctx.createGain();
     o.type="triangle";o.frequency.value=440*Math.pow(2,(nt.midi-2-69)/12);
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.28,t+.012);g.gain.setValueAtTime(.28,t+dur*.75);g.gain.exponentialRampToValueAtTime(.0001,t+dur*.98);
-    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+dur);return {nt,t}});
+    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+dur);return {nt,t,dur}});
   $("#playScale").textContent="■ Stop";
-  const tick=()=>{if(!sched)return;const now=ctx.currentTime;let cur=null;for(const s of sched)if(s.t<=now)cur=s;
+  const tick=()=>{if(!sched)return;const now=ctx.currentTime;let cur=null;for(const s of sched)if(s.t<=now&&now<s.t+s.dur+.05)cur=s;
     $$(".snote.lit").forEach(e=>e.classList.remove("lit"));if(cur){const e=$("#sn"+cur.nt.idx);if(e)e.classList.add("lit")}
-    const end=sched[sched.length-1];if(now>end.t+end.nt.len*six+.1){stopPlay();return}raf=requestAnimationFrame(tick)};
+    const end=sched[sched.length-1];if(now>end.t+end.dur+.1){stopPlay();return}raf=requestAnimationFrame(tick)};
   raf=requestAnimationFrame(tick);
 }
 function stopPlay(){sched=null;cancelAnimationFrame(raf);$$(".snote.lit").forEach(e=>e.classList.remove("lit"));$("#playScale").textContent="▶ Play";
@@ -126,7 +124,7 @@ $("#range").addEventListener("change",e=>{stopPlay();st.top=e.target.value;rende
 $("#names").addEventListener("change",e=>{st.names=e.target.checked;render()});
 $("#bpm").addEventListener("input",e=>$("#bpmOut").textContent="♩ = "+e.target.value);
 $("#playScale").addEventListener("click",play);
-$("#printScale").addEventListener("click",()=>window.print());
+$("#printScale").addEventListener("click",()=>window.sightlinePrint([$("#scaleSheet")],"Sightline - "+$("#scaleTitle").textContent.replace(/[♭]/g,"-flat").replace(/[♯]/g,"-sharp"),"",t=>{$("#printMsg").textContent=t}));
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150)});
 render();
 })();

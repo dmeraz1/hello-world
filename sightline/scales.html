@@ -18,9 +18,9 @@
   <a class="brand" href="index.html"><span class="logo">♪</span>Sightline</a>
   <nav class="sidenav" aria-label="Main">
     <a href="index.html"><span class="sn home" aria-hidden="true">⌂</span><span class="sl-t">Welcome</span></a>
-    <a href="exercises.html"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Tap along or play</small></span></a>
+    <a href="exercises.html"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Any band instrument</small></span></a>
     <a href="worksheet.html"><span class="sn" aria-hidden="true">2</span><span class="sl-t">Worksheets<small>Rhythm counting</small></span></a>
-    <a href="add-music.html"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>PDF or photo of your part</small></span></a>
+    <a href="add-music.html"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>Hear it and count it</small></span></a>
     <a href="scales.html" aria-current="page"><span class="sn" aria-hidden="true">4</span><span class="sl-t">Major Scales<small>Clarinet full range</small></span></a>
     <span class="side-sep" aria-hidden="true"></span>
     <a href="strategies.html"><span class="sn home" aria-hidden="true">?</span><span class="sl-t">Sight-Reading Tips</span></a>
@@ -32,7 +32,7 @@
   <header class="page-head no-print">
     <span class="eyebrow">4 · Major Scales</span>
     <h1>Clarinet full-range scales</h1>
-    <p class="lede">All 12 major scales across the clarinet's full range, written in sixteenth notes. Each scale starts on the lowest tonic, climbs to the top of the range, comes down to low E, and returns to the tonic. Notes are written pitch for B♭ clarinet.</p>
+    <p class="lede">All 12 major scales across the clarinet's full range, written in sixteenth notes and laid out so each direction reads on one line: up from the lowest tonic to the top of the range, down to low E, then back up to the tonic. Notes are written pitch for B♭ clarinet.</p>
   </header>
 
   <section class="card no-print" aria-labelledby="pickk">
@@ -45,7 +45,7 @@
     </div>
   </section>
 
-  <section class="card sheet-card" aria-labelledby="scaleTitle">
+  <section id="scaleSheet" class="card sheet-card" aria-labelledby="scaleTitle">
     <div class="sheet-head">
       <h2 id="scaleTitle">Scale</h2>
       <span id="scaleSig" class="status"></span>
@@ -58,6 +58,7 @@
       <button id="printScale">Print</button>
     </div>
     <p class="hint no-print">Playback sounds at concert pitch, so it matches what your clarinet sounds like.</p>
+    <p id="printMsg" class="hint no-print" role="status"></p>
   </section>
 
   <section class="card no-print" aria-labelledby="sct">
@@ -73,6 +74,7 @@
 <footer class="sitefoot">Sightline · free sight-reading practice for band students and directors</footer>
 </div>
 </div>
+<script src="print.js"></script>
 <script src="scales.js"></script>
 </body>
 </html>

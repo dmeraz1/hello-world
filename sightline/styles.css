@@ -328,3 +328,34 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-colo
   .cbox input{border-color:transparent;background:transparent}
   #scaleWrap{border:0;padding:0}
 }
+
+/* ---------- counting systems, part view, misc ---------- */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--bg);gap:3px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:8px 14px;border-radius:7px;font-size:14.5px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.sys-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto}
+.systable{border-collapse:collapse;width:100%;font-size:14.5px}
+.systable th,.systable td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+.systable thead th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.systable tbody th{font-weight:500;color:var(--muted)}
+.systable td{font-family:var(--f-mono);font-size:14px;white-space:nowrap}
+.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.compare > div{background:var(--bg);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.compare ul{margin:0;padding-left:18px;color:var(--muted);font-size:14.5px}
+.numin{font:inherit;font-size:15px;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink);width:110px}
+.pflow{display:flex;flex-direction:column;gap:20px;padding-top:4px}
+.pline{display:flex}
+.pmeas .sl{stroke:#8B92A0}
+.cskip{display:block;text-align:center;color:#8B92A0;font:500 13px var(--f-mono);padding:6px 0}
+.nt.now .head{fill:var(--accent)}
+.nt.now .head.hollow{fill:var(--accent-soft);stroke:var(--accent)}
+.nt.now .stem{stroke:var(--accent)}
+.seglabel{fill:#5B6372;font:600 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase}
+#scaleWrap{overflow-x:auto}
+.scale-svg{max-width:none}
+@media print{
+  .scale-svg{max-width:100%;height:auto}
+  #scaleWrap{overflow:visible}
+  .pline{break-inside:avoid}
+}

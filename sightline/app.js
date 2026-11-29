@@ -9,6 +9,38 @@ const SHARP_STEPS=[8,5,9,6,3,7,4],FLAT_STEPS=[4,7,3,6,2,5,1];
 function keyMap(f){const m={};if(f>0)for(let i=0;i<f;i++)m[SHARP_ORDER[i]]=1;if(f<0)for(let i=0;i<-f;i++)m[FLAT_ORDER[i]]=-1;return m}
 function stepOf(letter,oct){return oct*7+LET.indexOf(letter)-30}
 
+/* Instruments: semi = how many semitones the written note is above concert pitch */
+const INSTR=[
+ {id:"c",name:"Flute, oboe, violin, mallets (concert pitch)",semi:0,clef:"treble",center:75},
+ {id:"bbcl",name:"B♭ clarinet",semi:2,clef:"treble",center:72},
+ {id:"bbcl-bass",name:"B♭ bass clarinet",semi:14,clef:"treble",center:70},
+ {id:"tpt",name:"B♭ trumpet",semi:2,clef:"treble",center:70},
+ {id:"tsx",name:"B♭ tenor sax",semi:14,clef:"treble",center:70},
+ {id:"asx",name:"E♭ alto sax",semi:9,clef:"treble",center:70},
+ {id:"bsx",name:"E♭ baritone sax",semi:21,clef:"treble",center:70},
+ {id:"hn",name:"F horn",semi:7,clef:"treble",center:67},
+ {id:"tbn",name:"Trombone, euphonium, bassoon (bass clef)",semi:0,clef:"bass",center:52},
+ {id:"tba",name:"Tuba (bass clef)",semi:0,clef:"bass",center:43}
+];
+const INST=id=>INSTR.find(i=>i.id===id)||INSTR[1];
+const normF=f=>f>6?f-12:f<-6?f+12:f;
+function octaveFit(ex,center){
+  const ns=ex.events.filter(e=>!e.rest);if(!ns.length)return ex;
+  const avg=ns.reduce((a,e)=>a+natMidi(e.step)+(e.alt||0),0)/ns.length,k=Math.round((center-avg)/12);
+  if(!k)return ex;
+  return Object.assign({},ex,{events:ex.events.map(e=>e.rest?Object.assign({},e):Object.assign({},e,{step:e.step+7*k}))});
+}
+// rewrite a part (written for src.inst) as written for another instrument
+function forInstrument(src,instId,keyF){
+  const a=INST(src.inst),b=INST(instId),d=b.semi-a.semi;
+  let ex=src;
+  const target=keyF!==undefined?keyF:normF(src.fifths+((((d*7)%12)+12)%12));
+  if(target!==src.fifths||d!==0)ex=transpose(src,target);
+  ex=octaveFit(ex,b.center);
+  ex=Object.assign({},ex,{inst:b.id,clef:b.clef});
+  return finish(ex);
+}
+
 /* Built-in pieces: original short excerpts, written pitch for B♭ clarinet */
 const PIECES=[
  {title:"Warm-up Chorale",level:"Easier",fifths:0,m:[
@@ -28,7 +60,7 @@ function buildPiece(p){
         if(alt!==expect){e.acc=alt;carry[key]=alt}}
       events.push(e);inM+=d});
   });
-  return finish({title:p.title,sub:p.level,fifths:p.fifths,N:p.m.length,events});
+  return finish({title:p.title,sub:p.level,fifths:p.fifths,N:p.m.length,events,inst:"bbcl",clef:"treble"});
 }
 function letterOct(step){const dia=step+30;return {letter:LET[((dia%7)+7)%7],oct:Math.floor(dia/7),idx:((dia%7)+7)%7}}
 function natMidi(step){const l=letterOct(step);return 12*(l.oct+1)+[0,2,4,5,7,9,11][l.idx]}
@@ -66,7 +98,7 @@ function rhythmize(ex,focus,r){
 }
 function finish(ex){
   computeAcc(ex);
-  let prev=null;const low=e=>e.step<4||(e.step===4&&e.alt<0);ex.events.forEach(e=>{e.cross=!e.rest&&prev!==null&&low(prev)!==low(e);if(!e.rest)prev=e});
+  let prev=null;const clar=ex.inst==="bbcl",low=e=>e.step<4||(e.step===4&&e.alt<0);ex.events.forEach(e=>{e.cross=clar&&!e.rest&&prev!==null&&low(prev)!==low(e);if(!e.rest)prev=e});
   ex.total=ex.N*4;ex.warnings=detectWarnings(ex.events);return ex;
 }
 function detectWarnings(events){
@@ -155,15 +187,15 @@ function drawRest(e,x,y0,g){
     if(e.tok==="sr"){el("circle",{class:"dot",cx:x-4,cy:y0+24,r:2.2},g);el("path",{class:"rest",d:`M${x-4} ${y0+25} c3 1 5 0 6 -2`},g)}}
 }
 function render(){
-  const ex=st.ex,g=st.geo=computeGeo(),svg=$("#score");
+  const ex=st.ex,g=st.geo=computeGeo(),svg=$("#score"),bass=ex.clef==="bass",OFF=bass?12:0,S=e=>e.step+OFF;
   svg.innerHTML="";svg.setAttribute("width",g.w);svg.setAttribute("height",g.h);svg.setAttribute("viewBox",`0 0 ${g.w} ${g.h}`);
   for(let L=0;L<g.lines;L++){
     const y0=L*g.lineH+50,lastM=Math.min(ex.N-1,(L+1)*g.mpl-1),xEnd=mBox(lastM).mx+mBox(lastM).mw;
     const staff=el("g",{class:"staff"},svg);
     for(let i=0;i<5;i++)el("line",{x1:6,x2:xEnd,y1:y0+i*10,y2:y0+i*10},staff);
-    const c=el("text",{class:"clef",x:8,y:y0+33},svg);c.textContent="𝄞";
+    const c=el("text",{class:"clef",x:8,y:bass?y0+21:y0+33},svg);c.textContent=bass?"𝄢":"𝄞";
     const n=Math.abs(ex.fifths),steps=ex.fifths>0?SHARP_STEPS:FLAT_STEPS;
-    for(let k=0;k<n;k++){const t=el("text",{class:"acc",x:40+k*9,y:yOf(y0,steps[k])+(ex.fifths>0?5:3)},svg);t.textContent=ex.fifths>0?"♯":"♭"}
+    for(let k=0;k<n;k++){const t=el("text",{class:"acc",x:40+k*9,y:yOf(y0,steps[k]-(bass?2:0))+(ex.fifths>0?5:3)},svg);t.textContent=ex.fifths>0?"♯":"♭"}
     if(L===0)for(const yy of [y0+19,y0+39]){const t=el("text",{class:"tsig",x:42+g.keyW,y:yy},svg);t.textContent="4"}
     el("line",{class:"bar",x1:6,x2:6,y1:y0,y2:y0+40},svg);
   }
@@ -189,24 +221,24 @@ function render(){
   ex.events.forEach((e,i)=>{
     const p=pos(e.abs),gx=el("g",{class:"ev",id:"ev"+i},svg);evG.push(gx);const x=p.x+6;
     if(e.rest){drawRest(e,x,p.y0,gx);return}
-    const y=yOf(p.y0,e.step);
-    if(e.step<=-2)for(let s=-2;s>=e.step;s-=2)el("line",{class:"ledger",x1:x-9,x2:x+9,y1:yOf(p.y0,s),y2:yOf(p.y0,s)},gx);
-    if(e.step>=10)for(let s=10;s<=e.step;s+=2)el("line",{class:"ledger",x1:x-9,x2:x+9,y1:yOf(p.y0,s),y2:yOf(p.y0,s)},gx);
+    const y=yOf(p.y0,S(e));
+    if(S(e)<=-2)for(let s=-2;s>=S(e);s-=2)el("line",{class:"ledger",x1:x-9,x2:x+9,y1:yOf(p.y0,s),y2:yOf(p.y0,s)},gx);
+    if(S(e)>=10)for(let s=10;s<=S(e);s+=2)el("line",{class:"ledger",x1:x-9,x2:x+9,y1:yOf(p.y0,s),y2:yOf(p.y0,s)},gx);
     if(e.acc!==null){const t=el("text",{class:"acc",x:x-17,y:y+(e.acc===-1?3:5)},gx);t.textContent=accGlyph(e.acc)}
     const hollow=e.tok==="h"||e.tok==="dh"||e.tok==="w";
     el("ellipse",{class:"head"+(hollow?" hollow":""),cx:x,cy:y,rx:5.9,ry:4.3,transform:`rotate(-20 ${x} ${y})`},gx);
-    if(e.tok==="dq"||e.tok==="dh"||e.tok==="de")el("circle",{class:"dot",cx:x+10,cy:y-(e.step%2===0?2.5:0),r:1.9},gx);
+    if(e.tok==="dq"||e.tok==="dh"||e.tok==="de")el("circle",{class:"dot",cx:x+10,cy:y-(S(e)%2===0?2.5:0),r:1.9},gx);
     if(e.tok==="w")return;
     if(inGroup[i])return;
-    const up=e.step<4,sx=up?x+5.4:x-5.4,ye=up?y-33:y+33;
+    const up=S(e)<4,sx=up?x+5.4:x-5.4,ye=up?y-33:y+33;
     el("line",{class:"stem",x1:sx,x2:sx,y1:y,y2:ye},gx);
     if(e.tok==="e"||e.tok==="s"||e.tok==="de"){const dir=up?1:-1;
       el("path",{class:"flag",d:`M${sx} ${ye} c1 ${6*dir} 9 ${8*dir} 7 ${17*dir}`},gx);
       if(e.tok==="s")el("path",{class:"flag",d:`M${sx} ${ye+7*dir} c1 ${6*dir} 9 ${8*dir} 7 ${17*dir}`},gx)}
   });
   groups.filter(gr=>gr.ids.length>1).forEach(gr=>{
-    const evs=gr.ids.map(i=>ex.events[i]),avg=evs.reduce((a,e)=>a+e.step,0)/evs.length,up=avg<4;
-    const pts=gr.ids.map(i=>{const e=ex.events[i],p=pos(e.abs),x=p.x+6;return{x:up?x+5.4:x-5.4,y:yOf(p.y0,e.step),e}});
+    const evs=gr.ids.map(i=>ex.events[i]),avg=evs.reduce((a,e)=>a+S(e),0)/evs.length,up=avg<4;
+    const pts=gr.ids.map(i=>{const e=ex.events[i],p=pos(e.abs),x=p.x+6;return{x:up?x+5.4:x-5.4,y:yOf(p.y0,S(e)),e}});
     const by=up?Math.min(...pts.map(p=>p.y))-31:Math.max(...pts.map(p=>p.y))+31;
     const host=evG[gr.ids[gr.ids.length-1]];
     pts.forEach(p=>el("line",{class:"stem",x1:p.x,x2:p.x,y1:p.y,y2:by},host));
@@ -251,7 +283,7 @@ function scoreRun(){
     let p=null,heard=null;
     if(st.mode==="mic"){const arr=st.pitches[i];
       if(d===undefined)p=null;else if(!arr||arr.length<2)p="unclear";
-      else{heard=median(arr);const want=writtenMidi(e)-2,diff=((heard-want)%12+18)%12-6;p=Math.abs(diff)<=.6?"right":"wrong"}}
+      else{heard=median(arr);const want=writtenMidi(e)-INST(ex.inst).semi,diff=((heard-want)%12+18)%12-6;p=Math.abs(diff)<=.6?"right":"wrong"}}
     items.push({e,i,s,d,p,heard})});
   const hes=items.filter(it=>it.s==="late"||it.s==="miss");
   const tricky=hes.filter(it=>nearTricky(ex,it.e.abs));
@@ -293,7 +325,7 @@ function showReport(){
   if(!probs.length){ul.innerHTML='<li><span class="chip plain">Clean</span>No problems this run.</li>'}
   probs.slice(0,8).forEach(it=>{const li=document.createElement("li"),l=labelAt(it.e.abs),bits=[];
     if(it.s==="miss")bits.push(R.mode==="mic"?"Not heard":"Stalled");else if(it.s==="late")bits.push(`${it.d.toFixed(2)} beat late`);
-    if(it.p==="wrong")bits.push(`${bits.length?"w":"W"}rong note: heard ${midiName(it.heard+2)}, written ${midiName(writtenMidi(it.e))}`);
+    if(it.p==="wrong")bits.push(`${bits.length?"w":"W"}rong note: heard ${midiName(it.heard+INST(st.ex.inst).semi)}, written ${midiName(writtenMidi(it.e))}`);
     li.innerHTML=`<span class="where">m.${it.e.m+1} beat ${beatName(it.e.abs)}</span><span>${bits.join(", ")}</span>`+(l?` <span class="chip">${l}</span>`:"");ul.appendChild(li)});
   if(probs.length>8){const li=document.createElement("li");li.innerHTML=`<span class="where"></span><span>+ ${probs.length-8} more</span>`;ul.appendChild(li)}
   $("#recText").textContent=R.msg;$("#applyBtn").hidden=false;
@@ -361,16 +393,39 @@ function micFrame(b){
     const arr=st.pitches[mic.cur];if(arr.length>=2)mic.curMidi=median(arr)}
 }
 
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+function micError(err){
+  const blockedHere=inFrame&&document.featurePolicy&&!document.featurePolicy.allowsFeature("microphone");
+  if(blockedHere||(inFrame&&err&&err.name==="NotAllowedError"))return "This preview window isn't allowed to use the microphone, even when your browser allows it. Microphone mode works on the published Sightline website. Tap Along works here.";
+  if(err&&err.name==="NotAllowedError")return "Microphone access is blocked. Click the lock or microphone icon in your browser's address bar, allow the microphone for this site, then try again.";
+  if(err&&err.name==="NotFoundError")return "No microphone was found. Plug one in or check your computer's sound settings.";
+  if(err&&err.name==="NotReadableError")return "Another app is using the microphone. Close it (for example a video call), then try again.";
+  return (err&&err.message)||"Couldn't open the microphone.";
+}
+let testing=null;
+async function micTest(){
+  const btn=$("#micTest"),m=$("#micMsg");
+  if(testing){clearTimeout(testing.t);cancelAnimationFrame(testing.raf);closeMic();testing=null;btn.textContent="Check microphone";m.textContent="";return}
+  audio();if(!ctx)return;
+  try{await openMic()}catch(err){m.className="note-msg err";m.textContent=micError(err);return}
+  m.className="note-msg";btn.textContent="Stop check";testing={};let best=0;
+  const loop=()=>{if(!mic)return;mic.an.getFloatTimeDomainData(mic.buf);const d=detect(mic.buf,ctx.sampleRate);best=Math.max(best,d.rms);
+    const bar="▮".repeat(Math.min(20,Math.round(d.rms*200)))||"·";
+    m.textContent=`Level ${bar}  ${d.midi!==null?"Hearing: "+midiName(d.midi+INST(st.inst).semi)+" (written)":"Play a long note…"}`;testing.raf=requestAnimationFrame(loop)};
+  loop();
+  testing.t=setTimeout(()=>{cancelAnimationFrame(testing.raf);closeMic();testing=null;btn.textContent="Check microphone";
+    m.textContent=best<.01?"Sightline didn't hear anything. Check that the right microphone is selected in your computer's sound settings and that it isn't muted.":"Your microphone works. Press Play with Microphone when you're ready."},8000);
+}
+
 /* ---------- run control ---------- */
-function setBusy(b){["#piece","#file","#key","#focus","#genBtn"].forEach(q=>$(q).disabled=b);$("#origBtn").disabled=b||!st.rhythmEx;$("#applyBtn").disabled=b}
+function setBusy(b){["#piece","#inst","#key","#focus","#genBtn"].forEach(q=>$(q).disabled=b);$("#origBtn").disabled=b||!st.rhythmEx;$("#applyBtn").disabled=b}
 const PAD_IDLE="Press Start Tap Along, then tap here (or press Space) on every note";
 async function start(mode){
   if(st.playing){stop(false);return}
   audio();if(!ctx){$("#micMsg").textContent="Sound isn't available in this browser.";return}
   if(mode==="mic"){
     $("#micMsg").className="note-msg";$("#micMsg").textContent="Asking for the microphone…";
-    try{await openMic()}catch(err){$("#micMsg").className="note-msg err";
-      $("#micMsg").textContent=err&&err.name==="NotAllowedError"?"Microphone access was blocked. Allow the microphone in your browser's address bar, then try again.":(err.message||"Couldn't open the microphone.");return}
+    try{await openMic()}catch(err){$("#micMsg").className="note-msg err";$("#micMsg").textContent=micError(err);return}
     $("#micMsg").textContent="Listening. Play each note clearly; the metronome only counts you in so the microphone hears just you.";
   }
   st.mode=mode;st.hits={};st.pitches={};st.ptr=0;
@@ -404,7 +459,9 @@ function stop(done){
   $("#playBtn").textContent="▶ Start Tap Along";$("#micBtn").textContent="🎤 Play with Microphone";
   ["#playBtn","#micBtn"].forEach(q=>$(q).disabled=false);setBusy(false);
   const pad=$("#pad");pad.disabled=true;pad.classList.remove("armed","listening");pad.style.removeProperty("--lvl");pad.textContent=PAD_IDLE;
-  if(done){st.results=scoreRun();st.lastResults=Object.assign({ex:st.ex},st.results);showReport()}
+  if(done){st.results=scoreRun();st.lastResults=Object.assign({ex:st.ex},st.results);showReport();
+    if(st.mode==="mic"&&st.results.played===0){$("#micMsg").className="note-msg err";
+      $("#micMsg").textContent="Sightline didn't hear any notes. Press Check microphone to test your input level, play closer to the microphone, and start playing right after the four count-in clicks."}}
   render();
 }
 // match a tap or a heard note (in beats) to the next expected note; returns its index or null
@@ -424,17 +481,19 @@ function userTap(){
 function flash(){const p=$("#pad");p.classList.add("hit");setTimeout(()=>p.classList.remove("hit"),90)}
 
 function applyView(){
-  const src=st.rhythmEx||st.base,ex=st.key==="orig"?src:transpose(src,+st.key);
+  const src=st.rhythmEx||st.base,ex=forInstrument(src,st.inst,st.key==="orig"?undefined:+st.key);
   st.ex=ex;st.results=null;
-  $("#exTitle").textContent=`${ex.title} · ${ex.sub} · ${keyName(ex.fifths)}${st.rhythmEx?" · new rhythms":""}`;
+  $("#exTitle").textContent=`${ex.title} · ${INST(st.inst).name.split(" (")[0]} · ${keyName(ex.fifths)}${st.rhythmEx?" · new rhythms":""}`;
   $("#status").textContent="Ready";$("#origBtn").disabled=!st.rhythmEx;render();clearReport();
 }
+function keyMenu(){
+  const orig=forInstrument(st.base,st.inst).fifths,ks=$("#key");ks.innerHTML="";
+  const o0=document.createElement("option");o0.value="orig";o0.textContent=`Key: ${keyName(orig)} (original)`;ks.appendChild(o0);
+  for(let f=-4;f<=4;f++){if(f===orig)continue;const o=document.createElement("option");o.value=f;o.textContent=`Key: ${keyName(f)}`;ks.appendChild(o)}
+  st.key="orig";ks.value="orig";
+}
 function setBase(ex){
-  st.base=ex;st.rhythmEx=null;st.key="orig";
-  const ks=$("#key");ks.innerHTML="";
-  const o0=document.createElement("option");o0.value="orig";o0.textContent=`Key: ${keyName(ex.fifths)} (original)`;ks.appendChild(o0);
-  for(let f=-3;f<=3;f++){if(f===ex.fifths)continue;const o=document.createElement("option");o.value=f;o.textContent=`Key: ${keyName(f)}`;ks.appendChild(o)}
-  ks.value="orig";applyView();
+  st.base=ex;st.rhythmEx=null;keyMenu();applyView();
 }
 const FOCUS_NAME={dotted:"dotted rhythms",sync:"syncopation",six:"sixteenths",mixed:"a mix of tricky rhythms"};
 function autoFocus(){
@@ -463,23 +522,20 @@ $("#genBtn").addEventListener("click",()=>{
 });
 $("#origBtn").addEventListener("click",()=>{st.rhythmEx=null;applyView();$("#optMsg").textContent="Back to the original rhythms."});
 function loadPart(name,text){const msg=$("#fileMsg");
-  try{const ex=parseMusicXML(String(text));st.userEx=ex;
+  try{const ex=parseMusicXML(String(text));ex.inst=st.inst;ex.clef=INST(st.inst).clef;st.userEx=ex;
     let o=sel.querySelector('option[value="user"]');if(!o){o=document.createElement("option");o.value="user";sel.appendChild(o)}
     o.textContent=`${ex.title} (your music)`;sel.value="user";setBase(ex);
     msg.className="note-msg";msg.textContent=`Loaded ${ex.N} measures from ${name}. Sightline found ${ex.warnings.length} tricky spot${ex.warnings.length===1?"":"s"}.`;return true}
   catch(err){msg.className="note-msg err";msg.textContent=err.message;return false}}
-$("#file").addEventListener("change",e=>{
-  const f=e.target.files&&e.target.files[0];if(!f)return;const msg=$("#fileMsg");
-  if(/\.mxl$/i.test(f.name)){msg.className="note-msg err";msg.textContent="That's a compressed .mxl file. Export it again as uncompressed MusicXML (.musicxml or .xml).";e.target.value="";return}
-  const r=new FileReader();
-  r.onload=()=>{loadPart(f.name,r.result);e.target.value=""};
-  r.onerror=()=>{msg.className="note-msg err";msg.textContent="Couldn't read that file. Try choosing it again."};
-  r.readAsText(f);
-});
 $("#fadeMode").addEventListener("change",e=>{st.fadeMode=e.target.value});
 $("#metro").addEventListener("change",e=>st.metro=e.target.checked);
 $("#playBtn").addEventListener("click",()=>start("play"));
-$("#micBtn").addEventListener("click",()=>start("mic"));
+$("#micBtn").addEventListener("click",()=>{if(testing)micTest();start("mic")});
+$("#micTest").addEventListener("click",micTest);
+const instSel=$("#inst");INSTR.forEach(i=>{const o=document.createElement("option");o.value=i.id;o.textContent=i.name;instSel.appendChild(o)});
+st.inst="bbcl";try{const v=localStorage.getItem("sightline-inst");if(v&&INSTR.some(i=>i.id===v))st.inst=v}catch(e){}
+instSel.value=st.inst;
+instSel.addEventListener("change",()=>{st.inst=instSel.value;try{localStorage.setItem("sightline-inst",st.inst)}catch(e){}keyMenu();applyView()});
 $("#applyBtn").addEventListener("click",()=>{if(st.results){st.fadeMode=st.results.nFade;st.warn=st.results.nWarn;
   $("#fadeMode").value=st.fadeMode;$("#warn").value=st.warn;syncOut();st.results=null;render();clearReport();$("#recText").textContent=`Settings applied: measures ${FADE_TXT[st.fadeMode]}, reminders ${st.warn?fmtBeats(st.warn)+" early":"off"}. Play it again.`}});
 $("#pad").addEventListener("pointerdown",e=>{e.preventDefault();userTap()});

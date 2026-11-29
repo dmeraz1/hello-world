@@ -18,9 +18,9 @@
   <a class="brand" href="index.html"><span class="logo">♪</span>Sightline</a>
   <nav class="sidenav" aria-label="Main">
     <a href="index.html"><span class="sn home" aria-hidden="true">⌂</span><span class="sl-t">Welcome</span></a>
-    <a href="exercises.html" aria-current="page"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Tap along or play</small></span></a>
+    <a href="exercises.html" aria-current="page"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Any band instrument</small></span></a>
     <a href="worksheet.html"><span class="sn" aria-hidden="true">2</span><span class="sl-t">Worksheets<small>Rhythm counting</small></span></a>
-    <a href="add-music.html"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>PDF or photo of your part</small></span></a>
+    <a href="add-music.html"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Add Your Music<small>Hear it and count it</small></span></a>
     <a href="scales.html"><span class="sn" aria-hidden="true">4</span><span class="sl-t">Major Scales<small>Clarinet full range</small></span></a>
     <span class="side-sep" aria-hidden="true"></span>
     <a href="strategies.html"><span class="sn home" aria-hidden="true">?</span><span class="sl-t">Sight-Reading Tips</span></a>
@@ -36,12 +36,12 @@
   </header>
 
   <section class="card" aria-labelledby="s1">
-    <div class="card-head"><span class="num n1">1</span><div><h2 id="s1">Choose your music</h2><p>Start with a practice piece, or load a part from your band folder.</p></div></div>
-    <div class="row">
-      <select id="piece" aria-label="Choose a piece"></select>
-      <label class="filebtn">Load your own part (MusicXML)<input id="file" type="file" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml"></label>
+    <div class="card-head"><span class="num n1">1</span><div><h2 id="s1">Choose your instrument and music</h2><p>The music is written in the right key and clef for your instrument.</p></div></div>
+    <div class="controls">
+      <div class="ctl"><label for="inst">My instrument</label><select id="inst"></select></div>
+      <div class="ctl"><label for="piece">Piece</label><select id="piece"></select></div>
     </div>
-    <p id="fileMsg" class="note-msg">Only have a PDF or a photo of your part? Use <a href="add-music.html">Add Your Music</a> to write in the counts.</p>
+    <p id="fileMsg" class="note-msg">Want to practice your own band music? Use <a href="add-music.html">Add Your Music</a>.</p>
   </section>
 
   <section class="card" aria-labelledby="s2">
@@ -60,11 +60,11 @@
       <button id="genBtn" class="primary">Generate new rhythms</button>
       <button id="origBtn" disabled>Back to original rhythms</button>
     </div>
-    <p id="optMsg" class="note-msg">Keys are written for B♭ clarinet. New rhythms keep the notes of the piece and change only the rhythm.</p>
+    <p id="optMsg" class="note-msg">Keys are shown as written for your instrument. New rhythms keep the notes of the piece and change only the rhythm.</p>
   </section>
 
   <section id="tap" class="card stage" aria-labelledby="s3">
-    <div class="card-head"><span class="num n3">3</span><div><h2 id="s3">Perform it</h2><p>Press a start button and listen to the four-click count-in. Then tap once on every note, or play your part into the microphone.</p></div></div>
+    <div class="card-head"><span class="num n3">3</span><div><h2 id="s3">Perform it</h2><p>Press a start button and listen to the four-click count-in. Then tap once on every note, or play your instrument into the microphone.</p></div></div>
 
     <div class="controls">
       <div class="ctl"><label for="tempo">Tempo <output id="tempoOut">76 bpm</output></label><input id="tempo" type="range" min="50" max="120" step="2" value="76"></div>
@@ -88,8 +88,9 @@
     <div class="go-row">
       <button id="playBtn" class="go">▶ Start Tap Along</button>
       <button id="micBtn" class="go-alt">🎤 Play with Microphone</button>
+      <button id="micTest">Check microphone</button>
     </div>
-    <p id="micMsg" class="note-msg">Microphone mode listens to your clarinet and scores your timing and your notes. Your browser will ask for permission. The sound stays on your device and isn't recorded or sent anywhere.</p>
+    <p id="micMsg" class="note-msg" role="status">Microphone mode listens to your instrument and scores your timing and your notes. Your browser will ask for permission. The sound stays on your device and isn't recorded or sent anywhere.</p>
 
     <div class="sheet-head">
       <h3 id="exTitle">Piece</h3>

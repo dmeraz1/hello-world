@@ -14,12 +14,12 @@ function loadScript(src){return new Promise((ok,bad)=>{const s=document.createEl
 /* ---------- open a file ---------- */
 async function take(f){
   if(!f)return;
-  if(/\.(musicxml|xml)$/i.test(f.name))return sendXml(f);
+  if(/\.(musicxml|xml)$/i.test(f.name))return openXml(f);
   if(/\.mxl$/i.test(f.name))return say("That's a compressed MusicXML file. Export it again as uncompressed (.musicxml) to practice it in Sight-Reading Exercises.",true);
   const isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name),isImg=/^image\//.test(f.type)||/\.(png|jpe?g|webp|gif|heic)$/i.test(f.name);
   if(!isPdf&&!isImg)return say("Please choose a PDF or a photo (JPG or PNG) of your part.",true);
   if(f.size>40e6)return say("That file is very large. Try a PDF of just your part.",true);
-  say("Opening "+f.name+"…");
+  say("Opening "+f.name+"…");window.SightlinePart.close();
   fileKey="sightline-part:"+f.name+":"+f.size;pagesEl.innerHTML="";
   try{
     if(isPdf)await renderPdf(f);else await renderImage(f);
@@ -50,9 +50,20 @@ function addPage(media,num,total){
   if(total>1){const lab=document.createElement("span");lab.className="pg-num";lab.textContent=`Page ${num} of ${total}`;pg.appendChild(lab)}
   pagesEl.appendChild(pg);
 }
-function sendXml(f){const r=new FileReader();
-  r.onload=()=>{try{sessionStorage.setItem("sightline-pending-part",JSON.stringify({name:f.name,text:String(r.result)}))}catch(e){return say("Your browser blocked passing the file along. Use “Load your own part” on the Sight-Reading Exercises page.",true)}
-    location.href="exercises.html#s1"};r.readAsText(f)}
+let lastXml=null;
+function openXml(f){const r=new FileReader();
+  r.onload=()=>{const text=String(r.result),res=window.SightlinePart.open(f.name,text,f.size);
+    if(!res.ok){$("#xmlWork").hidden=true;return say(res.error,true)}
+    work.hidden=true;lastXml={name:f.name,text};
+    const m=res.part.measures,fits=m.length<=16&&m.every(x=>x.beats===4&&x.btype===4)&&!m.some(x=>x.events.some(e=>e.tuplet));
+    $("#toTrainer").hidden=!fits;
+    say(`Opened ${f.name}. Press Play to hear it, then write the count under every note.`);
+    $("#xmlWork").scrollIntoView({behavior:"smooth",block:"start"})};
+  r.onerror=()=>say("Couldn't read that file. Try choosing it again.",true);
+  r.readAsText(f)}
+$("#toTrainer").addEventListener("click",()=>{if(!lastXml)return;
+  try{sessionStorage.setItem("sightline-pending-part",JSON.stringify(lastXml))}catch(e){return say("Your browser blocked passing the file along.",true)}
+  location.href="exercises.html#s1"});
 
 /* ---------- count boxes ---------- */
 function makeBox(layer,x,y,text){
@@ -85,7 +96,7 @@ function setMode(on){adding=on;$("#modeBtn").setAttribute("aria-pressed",on);$("
 $("#modeBtn").addEventListener("click",()=>setMode(!adding));
 $("#undoBtn").addEventListener("click",()=>{while(undo.length){const b=undo.pop();if(b.isConnected){b.remove();save();return}}});
 $("#clearAll").addEventListener("click",()=>{if(!confirm("Remove all the counts you've written on this part?"))return;$$(".cbox").forEach(b=>b.remove());save()});
-$("#printBtn").addEventListener("click",()=>window.print());
+$("#printBtn").addEventListener("click",()=>window.sightlinePrint([pagesEl],"Sightline - "+($("#partName").textContent||"my part"),"",t=>say(t)));
 let zoom=1;function setZoom(z){zoom=Math.min(2,Math.max(.6,z));pagesEl.style.setProperty("--zoom",zoom);$("#zoomOut").textContent=Math.round(zoom*100)+"%"}
 $("#zIn").addEventListener("click",()=>setZoom(zoom+.2));$("#zOut").addEventListener("click",()=>setZoom(zoom-.2));
 $("#newFile").addEventListener("click",()=>{work.hidden=true;$("#drop").scrollIntoView({behavior:"smooth"})});
