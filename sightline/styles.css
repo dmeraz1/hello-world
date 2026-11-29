@@ -389,3 +389,6 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-colo
 .celebrate-star{font-size:44px;line-height:1;color:#F2C94C;text-shadow:0 2px 0 #C99A2E}
 @keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.celebrate-card{animation:none}}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.kinds p{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)}
+.kinds b{color:var(--ink)}

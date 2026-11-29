@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Major Scales</title>
-<meta name="description" content="All 12 major scales across the clarinet's full range, in sixteenth notes, with playback.">
+<meta name="description" content="All 12 major scales for every wind band instrument, as octave or full-range scales, with playback.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
@@ -20,7 +20,7 @@
     <a href="index.html"><span class="sn home" aria-hidden="true">⌂</span><span class="sl-t">Welcome</span></a>
     <a href="exercises.html"><span class="sn" aria-hidden="true">1</span><span class="sl-t">Sight-Reading Exercises<small>Any band instrument</small></span></a>
     <a href="worksheet.html"><span class="sn" aria-hidden="true">2</span><span class="sl-t">Worksheets<small>Rhythm counting</small></span></a>
-    <a href="scales.html" aria-current="page"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Major Scales<small>Clarinet full range</small></span></a>
+    <a href="scales.html" aria-current="page"><span class="sn" aria-hidden="true">3</span><span class="sl-t">Major Scales<small>Every band instrument</small></span></a>
     <span class="side-sep" aria-hidden="true"></span>
     <a href="strategies.html"><span class="sn home" aria-hidden="true">?</span><span class="sl-t">Sight-Reading Tips</span></a>
   </nav>
@@ -30,18 +30,26 @@
 <main class="page" id="content">
   <header class="page-head no-print">
     <span class="eyebrow">3 · Major Scales</span>
-    <h1>Clarinet full-range scales</h1>
-    <p class="lede">All 12 major scales across the clarinet's full range, written in sixteenth notes with two full measures on every line. Each scale climbs from the lowest tonic to the top of the range (the whole climb fits on the first line), comes down to the lowest note, and returns to the tonic. Notes are written pitch for B♭ clarinet.</p>
+    <h1>Major scales for every band instrument</h1>
+    <p class="lede">All 12 major scales for every wind band instrument, written in sixteenth notes and kept within a comfortable range for each instrument. Choose <b>Octave scales</b> to play tonic to tonic, or <b>Full range</b> to use every note of the instrument's range.</p>
   </header>
 
   <section class="card no-print" aria-labelledby="pickk">
+    <div class="controls">
+      <div class="ctl"><label for="scaleInst">My instrument</label><select id="scaleInst"></select></div>
+      <div class="ctl"><span class="lbl">Scale type</span>
+        <div class="seg" role="group" aria-label="Scale type">
+          <button class="kindbtn" data-kind="octave" aria-pressed="true">Octave scales</button>
+          <button class="kindbtn" data-kind="full" aria-pressed="false">Full range</button>
+        </div></div>
+    </div>
+    <div class="kinds">
+      <p><b>Octave scales</b> start on the lowest tonic in your range and climb through whole octaves to the highest tonic that fits, then come back down. Example: D major on alto sax is low D, middle D, palm-key D, and back.</p>
+      <p><b>Full range</b> scales start on the lowest tonic, climb to the top of your range, come down to your lowest note, and return to the tonic.</p>
+    </div>
     <h2 id="pickk">Choose a concert key</h2>
     <div id="keyGrid" class="keygrid" role="group" aria-label="Concert keys"></div>
-    <div class="controls">
-      <div class="ctl"><label for="range">Range</label>
-        <select id="range"><option value="g6" selected>Standard: low E to high G</option><option value="c7">Extended: low E to high C</option></select></div>
-      <div class="ctl"><label class="check"><input id="names" type="checkbox"> Show note names</label></div>
-    </div>
+    <div class="row"><label class="check"><input id="names" type="checkbox"> Show note names</label><span class="grow"></span><span id="instRange" class="hint"></span></div>
   </section>
 
   <section id="scaleSheet" class="card sheet-card" aria-labelledby="scaleTitle">
@@ -50,23 +58,24 @@
       <span id="scaleSig" class="status"></span>
     </div>
     <p id="scaleRange" class="hint"></p>
-    <div id="scaleWrap"><svg id="scaleSvg" class="scale-svg" role="img" aria-label="Full-range scale on the treble staff"></svg></div>
+    <div id="scaleWrap"><svg id="scaleSvg" class="scale-svg" role="img" aria-label="Scale on the staff"></svg></div>
     <div class="row no-print">
       <button id="playScale" class="go">▶ Play</button>
       <div class="ctl" style="flex:1 1 200px"><label for="bpm">Tempo <output id="bpmOut">♩ = 72</output></label><input id="bpm" type="range" min="40" max="144" step="4" value="72"></div>
       <button id="printScale">Print</button>
     </div>
-    <p class="hint no-print">Playback sounds at concert pitch, so it matches what your clarinet sounds like.</p>
+    <p class="hint no-print">Playback sounds at concert pitch, so it matches what your instrument sounds like.</p>
     <p id="printMsg" class="hint no-print" role="status"></p>
   </section>
 
   <section class="card no-print" aria-labelledby="sct">
-    <h2 id="sct">Practicing full-range scales</h2>
+    <h2 id="sct">Practicing scales</h2>
     <ul class="dir-list">
+      <li><b>Start with octave scales.</b> Once they're even and in tune, move on to full range.</li>
       <li><b>Start slowly.</b> Play sixteenths at ♩ = 60 and speed up only when every note is even.</li>
-      <li><b>Watch the break.</b> Crossing from throat B♭ to B natural is where most scales stumble. Keep your right-hand fingers close to the keys.</li>
       <li><b>Say the key signature first.</b> Name the sharps or flats out loud before you begin.</li>
-      <li><b>Bands usually start with</b> concert B♭, E♭, F, and A♭ (clarinet C, F, G, and B♭).</li>
+      <li><b>Bands usually start with</b> concert B♭, E♭, F, and A♭.</li>
+      <li><b>About the ranges.</b> Each instrument uses a range that's comfortable for most high school players. Your director may ask you to play higher or lower.</li>
     </ul>
   </section>
 </main>

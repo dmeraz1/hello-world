@@ -32,7 +32,7 @@ The `sightline/` folder is a separate site for band students and directors. Ever
 - `index.html` — welcome page with a cartoon band-classroom banner (inline SVG) explaining what the site is for
 - `exercises.html` + `app.js` — 1. Sight-Reading Exercises: disappearing-measure trainer for any band instrument (treble or bass clef), four practice steps (Listen, Tap with the Music, Tap Along, Play with Microphone), key change, new rhythms
 - `worksheet.html` + `worksheet.js` — 2. Worksheets: 10 paper-style exercises, each a continuous line of 10 measures (quarters, halves, triplets, sixteenths, syncopation); students type the count under every note in the Standard or Eastman system (rests in parentheses, like (3)); wrong counts are highlighted on the note; answer key and printing
-- `scales.html` + `scales.js` — 4. Major Scales: clarinet full-range scales (low E to high G or C) in sixteenth notes for all 12 concert keys, two full measures per line, with playback at concert pitch
+- `scales.html` + `scales.js` — 3. Major Scales: all 12 major scales for every wind band instrument (flute through tuba, treble or bass clef), within a comfortable written range for each; Octave scales (tonic to tonic through whole octaves) or Full range, in sixteenth notes, with playback at concert pitch
 - `celebrate.js` — fireworks popup for perfect scores
 - `print.js` — printing; inside embedded previews that block printing it saves a print-ready file instead
 - `strategies.html` — Sight-Reading Tips
