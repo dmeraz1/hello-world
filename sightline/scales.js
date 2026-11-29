@@ -1,6 +1,6 @@
 /* Sightline: clarinet full-range major scales in sixteenth notes.
-   Line 1 ascends from the lowest tonic to the top of the range, line 2 descends to low E,
-   line 3 climbs back to the tonic, so each direction reads on a single line.
+   One continuous run (lowest tonic up to the top, down to low E, back to the tonic), two full
+   measures per line, so the whole ascent always reads on the first line.
    Written pitch for B♭ clarinet; playback sounds at concert pitch (a whole step lower). */
 (function(){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -24,15 +24,19 @@ function buildScale(f){
   const km=keyMap(f),all=[];
   for(let s=-8;s<=20;s++){const n=noteAt(s,km);if(n.midi>=LOW&&n.midi<=TOPS[st.top])all.push(n)}
   const ti=all.findIndex(n=>n.L===tonicLetter(f)),top=all.length-1;
-  const parts=[["Ascending",all.slice(ti)],["Descending",all.slice(0,top).reverse()]];
-  if(ti>0)parts.push(["Back to the tonic",all.slice(1,ti+1)]);
-  // each line: sixteenths, the last note fills its beat, then rests to the bar line
-  let idx=0,offset=0;const segs=[];
-  parts.forEach(([label,seq])=>{const notes=[],rests=[];let pos=0;
-    seq.forEach((n,i)=>{let tok="s",len=1;if(i===seq.length-1){const r=4-(pos%4);tok={1:"s",2:"e",3:"de",4:"q"}[r];len=r}
-      notes.push(Object.assign({tok,pos,len,idx:idx++,g:offset+pos},n));pos+=len});
-    while(pos%16){const len=pos%8===0&&16-(pos%16)>=8?8:4;rests.push({tok:len===8?"hr":"qr",pos});pos+=len}
-    segs.push({label,notes,rests,measures:pos/16,offset});offset+=pos});
+  // one continuous run of sixteenths: up to the top, down to low E, back up to the tonic
+  const seq=all.slice(ti).concat(all.slice(0,top).reverse(),all.slice(1,ti+1));
+  const flat=[];let pos=0;
+  seq.forEach((n,i)=>{let tok="s",len=1;if(i===seq.length-1){const r=4-(pos%4);tok={1:"s",2:"e",3:"de",4:"q"}[r];len=r}
+    flat.push(Object.assign({tok,pos,len,idx:i,g:pos,turn:i===top-ti?"top":i===top-ti+top?"low":""},n));pos+=len});
+  const rests=[];while(pos%16){const len=pos%8===0&&16-(pos%16)>=8?8:4;rests.push({tok:len===8?"hr":"qr",pos});pos+=len}
+  // two full measures per line
+  const segs=[];let offset=0;
+  for(let start=0;start<pos;start+=32){const end=Math.min(pos,start+32);
+    segs.push({label:"",offset:start,measures:(end-start)/16,
+      notes:flat.filter(n=>n.pos>=start&&n.pos<end).map(n=>Object.assign({},n,{pos:n.pos-start})),
+      rests:rests.filter(r=>r.pos>=start&&r.pos<end).map(r=>Object.assign({},r,{pos:r.pos-start}))})}
+  offset=pos;
   return {segs,notes:segs.flatMap(s=>s.notes),total:offset,f,all};
 }
 
@@ -41,12 +45,11 @@ function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e
 function draw(sc){
   const wrap=$("#scaleWrap"),W=Math.max(760,wrap.clientWidth-12),n=Math.abs(sc.f),keyW=n*10;
   const sysH=st.names?200:182,top=86,lines=sc.segs.length;
-  const svg=$("#scaleSvg");svg.innerHTML="";svg.setAttribute("viewBox",`0 0 ${W} ${lines*sysH+6}`);svg.setAttribute("width",W);svg.setAttribute("height",lines*sysH+6);
+  const svg=$("#scaleSvg");svg.innerHTML="";svg.setAttribute("viewBox",`0 0 ${W} ${lines*sysH+34}`);svg.setAttribute("width",W);svg.setAttribute("height",lines*sysH+34);
   let mNum=1;
   sc.segs.forEach((seg,S)=>{
     const y0=S*sysH+top,yOf=s=>y0+40-s*5,first=S===0;
     const left=44+keyW+(first?26:6),mw=(W-left-8)/2,right=left+mw*seg.measures;
-    const lab=el("text",{class:"seglabel",x:4,y:y0-56},svg);lab.textContent=seg.label;
     for(let i=0;i<5;i++)el("line",{class:"sl",x1:4,x2:right,y1:y0+i*10,y2:y0+i*10},svg);
     el("line",{class:"bar",x1:4,x2:4,y1:y0,y2:y0+40},svg);
     const c=el("text",{class:"clef",x:7,y:y0+33},svg);c.textContent="𝄞";
@@ -75,6 +78,8 @@ function draw(sc){
         if(single&&nt.tok!=="q"){const d=up?1:-1,ye=up?y-30:y+30;el("path",{class:"flag",d:`M${sx(nt)} ${ye} c1 ${6*d} 9 ${8*d} 7 ${17*d}`},gN);
           if(nt.tok==="s")el("path",{class:"flag",d:`M${sx(nt)} ${ye+7*d} c1 ${6*d} 9 ${8*d} 7 ${17*d}`},gN)}
         if(st.names){const t=el("text",{class:"sname",x,y:y0+116,"text-anchor":"middle"},gN);t.textContent=nt.L+accTxt(nt.alt)}
+        if(nt.turn==="top"){const t=el("text",{class:"seglabel",x,y:Math.min(y-14,y0-46),"text-anchor":"middle"},gN);t.textContent="top"}
+        if(nt.turn==="low"){const t=el("text",{class:"seglabel",x,y:Math.max(y+46,y0+104),"text-anchor":"middle"},gN);t.textContent="low "+nt.L+accTxt(nt.alt)}
       });
       if(g.length>1){const x0=sx(g[0]),x1=sx(g[g.length-1]),th=4.2,y1=up?beamY:beamY-th,d=up?1:-1;
         el("rect",{class:"beam",x:x0-.6,y:y1,width:x1-x0+1.2,height:th},svg);

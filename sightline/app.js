@@ -119,51 +119,6 @@ function detectWarnings(events){
   return out;
 }
 
-/* MusicXML import (single part, 4/4, one voice) */
-function parseMusicXML(text){
-  const doc=new DOMParser().parseFromString(text,"application/xml");
-  if(doc.querySelector("parsererror"))throw new Error("That file isn't readable MusicXML. If it ends in .mxl, export it again as uncompressed MusicXML.");
-  const part=doc.querySelector("part");if(!part)throw new Error("No part found in that file.");
-  const title=(doc.querySelector("work-title")||doc.querySelector("movement-title")||{}).textContent||"Your part";
-  const measures=[...part.children].filter(n=>n.localName==="measure").slice(0,16);
-  if(!measures.length)throw new Error("No measures found in that file.");
-  let fifths=0,divisions=1;const events=[];
-  const typeMap={whole:"w",half:"h",quarter:"q",eighth:"e","16th":"s"};
-  measures.forEach((ms,mi)=>{
-    const at=ms.querySelector("attributes");
-    if(at){const f=at.querySelector("key fifths");if(f&&mi===0)fifths=+f.textContent;
-      const dv=at.querySelector("divisions");if(dv)divisions=+dv.textContent;
-      const b=at.querySelector("time beats"),bt=at.querySelector("time beat-type");
-      if(b&&bt&&(b.textContent.trim()!=="4"||bt.textContent.trim()!=="4"))throw new Error("This prototype reads parts in 4/4 only. That file is in "+b.textContent.trim()+"/"+bt.textContent.trim()+".");}
-    let inM=0;
-    [...ms.children].filter(n=>n.localName==="note").forEach(n=>{
-      if(n.querySelector("chord")||n.querySelector("grace"))return;
-      const v=n.querySelector("voice");if(v&&v.textContent.trim()!=="1")return;
-      if(n.querySelector("time-modification"))throw new Error("Triplets aren't supported in this prototype yet.");
-      const rest=!!n.querySelector("rest");
-      const typeEl=n.querySelector("type"),dots=n.querySelectorAll("dot").length;
-      let base=typeEl?typeMap[typeEl.textContent.trim()]:null;
-      const durEl=n.querySelector("duration"),beats=durEl?(+durEl.textContent/divisions):null;
-      if(!base&&rest&&beats)base=beats>=4?"w":beats>=2?"h":beats>=1?"q":beats>=.5?"e":"s";
-      if(!base)throw new Error("Found a note value this prototype can't draw yet (only whole to sixteenth notes).");
-      let tok=base;
-      if(dots===1){tok={h:"dh",q:"dq",e:"de"}[base];if(!tok)throw new Error("Found a dotted value this prototype can't draw yet.")}
-      if(dots>1)throw new Error("Double-dotted notes aren't supported yet.");
-      if(rest)tok=(base==="w"&&beats>=4)||base==="w"?"wr":base+"r";
-      const d=rest&&beats?Math.min(4,beats):DUR[tok];
-      const e={abs:mi*4+inM,dur:d,tok,rest,m:mi,step:null,acc:null};
-      if(!rest){const p=n.querySelector("pitch");
-        e.step=stepOf(p.querySelector("step").textContent.trim(),+p.querySelector("octave").textContent);const al=p.querySelector("alter");e.alt=al?+al.textContent:0;
-        const ac=n.querySelector("accidental");
-        if(ac){const t=ac.textContent.trim();e.acc=t==="sharp"?1:t==="flat"?-1:t==="natural"?0:null}}
-      events.push(e);inM+=d;
-    });
-    if(inM>4.001)throw new Error("Measure "+(mi+1)+" has more than four beats. Try a part with a single voice.");
-  });
-  if(!events.some(e=>!e.rest))throw new Error("That part has no notes.");
-  return finish({title:title.trim()||"Your part",sub:"Your music",fifths,N:measures.length,events});
-}
-
 const st={pieceIdx:0,tempo:76,warn:2,fadeMode:"beat3",metro:true,ex:null,playing:false,mode:null,hits:{},pitches:{},ptr:0,noteIdx:[],geo:null,results:null};
 function nearTricky(ex,b){return ex.warnings.some(w=>b>=w.start-.51&&b<w.start+w.dur)}
 
@@ -418,7 +373,7 @@ async function micTest(){
 }
 
 /* ---------- run control ---------- */
-function setBusy(b){["#piece","#inst","#key","#focus","#genBtn"].forEach(q=>$(q).disabled=b);$("#origBtn").disabled=b||!st.rhythmEx;$("#applyBtn").disabled=b}
+function setBusy(b){["#inst","#key","#focus","#genBtn"].forEach(q=>$(q).disabled=b);$("#origBtn").disabled=b||!st.rhythmEx;$("#applyBtn").disabled=b}
 const PAD_IDLE="Press Start Tap Along, then tap here (or press Space) on every note";
 async function start(mode){
   if(st.playing){stop(false);return}
@@ -505,14 +460,10 @@ function autoFocus(){
 function labelAtIn(ex,b){const w=ex.warnings.find(w=>b>=w.start-.51&&b<w.start+w.dur);return w?w.label:null}
 
 /* ---------- wiring ---------- */
-const sel=$("#piece");
-PIECES.forEach((p,i)=>{const o=document.createElement("option");o.value=i;o.textContent=`${p.title} (${p.level})`;sel.appendChild(o)});
-sel.value=st.pieceIdx;
 function syncOut(){$("#tempoOut").textContent=st.tempo+" bpm";
   $("#warnOut").textContent=st.warn?fmtBeats(st.warn)+" early":"Off"}
 $("#tempo").addEventListener("input",e=>{st.tempo=+e.target.value;syncOut()});
 $("#warn").addEventListener("input",e=>{st.warn=+e.target.value;syncOut();if(!st.playing)setOverlay(0)});
-sel.addEventListener("change",e=>{if(e.target.value==="user"&&st.userEx){setBase(st.userEx);return}st.pieceIdx=+e.target.value;setBase(buildPiece(PIECES[st.pieceIdx]))});
 $("#key").addEventListener("change",e=>{st.key=e.target.value;applyView()});
 $("#genBtn").addEventListener("click",()=>{
   const sel2=$("#focus").value,focus=sel2==="auto"?autoFocus():sel2;
@@ -521,12 +472,6 @@ $("#genBtn").addEventListener("click",()=>{
   msg.textContent=`New rhythms built around ${FOCUS_NAME[focus]}${sel2==="auto"?(st.lastResults&&st.lastResults.tricky.length?", where the last run stalled":" (no run yet, so a mix)"):""}. Same notes, new rhythm. Press again for another version.`;
 });
 $("#origBtn").addEventListener("click",()=>{st.rhythmEx=null;applyView();$("#optMsg").textContent="Back to the original rhythms."});
-function loadPart(name,text){const msg=$("#fileMsg");
-  try{const ex=parseMusicXML(String(text));ex.inst=st.inst;ex.clef=INST(st.inst).clef;st.userEx=ex;
-    let o=sel.querySelector('option[value="user"]');if(!o){o=document.createElement("option");o.value="user";sel.appendChild(o)}
-    o.textContent=`${ex.title} (your music)`;sel.value="user";setBase(ex);
-    msg.className="note-msg";msg.textContent=`Loaded ${ex.N} measures from ${name}. Sightline found ${ex.warnings.length} tricky spot${ex.warnings.length===1?"":"s"}.`;return true}
-  catch(err){msg.className="note-msg err";msg.textContent=err.message;return false}}
 $("#fadeMode").addEventListener("change",e=>{st.fadeMode=e.target.value});
 $("#metro").addEventListener("change",e=>st.metro=e.target.checked);
 $("#playBtn").addEventListener("click",()=>start("play"));
@@ -544,7 +489,4 @@ let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>
 
 // initial state: the first piece, no run yet
 syncOut();setBase(buildPiece(PIECES[st.pieceIdx]));
-// music sent from the "Add Your Music" page
-try{const raw=sessionStorage.getItem("sightline-pending-part");if(raw){sessionStorage.removeItem("sightline-pending-part");
-  const p=JSON.parse(raw);if(loadPart(p.name,p.text))clearReport();document.getElementById("s1").scrollIntoView()}}catch(e){}
 })();
