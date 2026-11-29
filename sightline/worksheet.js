@@ -123,7 +123,7 @@ function measureEl(ex,mi,slot){
   box.appendChild(svg);
   const row=document.createElement("div");row.className="cnts";row.style.paddingLeft=pre+"px";
   ms.items.forEach((it,i)=>{const id=`x${ex.n}m${mi+1}n${i+1}`,wrap=document.createElement("span");wrap.className="cslot";wrap.style.width=slot+"px";
-    wrap.innerHTML=`<input id="${id}" class="cin" data-ans="${it.count}" data-m="${mi}" data-i="${i}" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6" enterkeyhint="next" aria-label="Exercise ${ex.n}, measure ${mi+1}, ${it.tok.endsWith("r")?"rest":"note"} ${i+1}: count"><span class="ans" hidden>${shown(it.count)}</span>`;
+    wrap.innerHTML=`<input id="${id}" class="cin" data-ans="${it.count}" data-m="${mi}" data-i="${i}"${it.tok.endsWith("r")?' data-rest="1"':""} autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="9" enterkeyhint="next" aria-label="Exercise ${ex.n}, measure ${mi+1}, ${it.tok.endsWith("r")?"rest":"note"} ${i+1}: count"><span class="ans" hidden>${keyText(it.count,it.tok.endsWith("r"))}</span>`;
     row.appendChild(wrap)});
   box.appendChild(row);
   return box;
@@ -138,6 +138,7 @@ const SYSTEMS={
 };
 let SYS="standard";try{const v=localStorage.getItem("sightline-count-system");if(SYSTEMS[v])SYS=v}catch(e){}
 const shown=ans=>{const m=ans.match(/^(\d)(.*)$/);return m[1]+SYSTEMS[SYS].show[m[2]]};
+const keyText=(ans,rest)=>rest?`(${shown(ans)})`:shown(ans); // rests are written in parentheses
 function countMatch(given,ans){
   let tok=given.toLowerCase().replace(/[()\s]/g,"");if(SYS==="standard")tok=tok.replace(/and|\+|n$/g,"&");if(!tok)return false;
   const m=ans.match(/^(\d)(.*)$/),beat=m[1],syl=m[2];
@@ -158,7 +159,7 @@ EXS.forEach((ex,ei)=>{
       <div class="paper-title"><span class="paper-kicker">Sightline · Rhythm Counting</span><h2 id="h${ex.n}">Exercise ${ex.n}</h2><span class="paper-level">${LEVEL(ex.n)} · 10 measures · 4/4</span></div>
       <div class="paper-who"><label>Name<input class="wName"></label><label>Date<input class="wDate"></label><label>Period<input class="wClass"></label></div>
     </header>
-    <p class="paper-inst"><b>Directions:</b> Write the count under every note and rest using the <b class="sysname">${SYSTEMS[SYS].name}</b> system: <span class="sysdir">${SYSTEMS[SYS].dir}</span>.</p>
+    <p class="paper-inst"><b>Directions:</b> Write the count under every note and rest using the <b class="sysname">${SYSTEMS[SYS].name}</b> system: <span class="sysdir">${SYSTEMS[SYS].dir}</span>. Write rest counts in parentheses, like <span class="mono">(3)</span>.</p>
     <div class="flow" role="group" aria-label="Exercise ${ex.n} music"></div>
     <footer class="paper-foot"><span class="score" aria-live="polite"></span><span>Sightline</span></footer>`;
   holder.appendChild(pg);
@@ -193,7 +194,8 @@ $("#checkBtn").addEventListener("click",()=>{const r=checkEx(active),t=$("#total
   t.className="total "+(r.right===r.total?"good":"");
   t.textContent=r.right===r.total?`Exercise ${EXS[active].n}: all ${r.total} counts correct. Great work. Try the next exercise.`:
     `Exercise ${EXS[active].n}: ${r.right} of ${r.total} counts correct. Wrong or missing counts are marked in red in measure${r.bad.length>1?"s":""} ${r.bad.join(", ")}.`;
-  const firstBad=$(`#ex${EXS[active].n} .cin.wrong, #ex${EXS[active].n} .cin.empty`);if(firstBad)firstBad.scrollIntoView({block:"center",behavior:"smooth"})});
+  const firstBad=$(`#ex${EXS[active].n} .cin.wrong, #ex${EXS[active].n} .cin.empty`);if(firstBad)firstBad.scrollIntoView({block:"center",behavior:"smooth"});
+  if(r.right===r.total&&window.sightlineCelebrate)window.sightlineCelebrate("Perfect score!",`Exercise ${EXS[active].n}: all ${r.total} counts correct.`)});
 $("#clearBtn").addEventListener("click",()=>{if(!confirm(`Clear your counts for Exercise ${EXS[active].n}?`))return;
   const pg=$(`#ex${EXS[active].n}`);pg.querySelectorAll(".cin").forEach(i=>{i.value="";i.classList.remove("right","wrong","empty");i.removeAttribute("aria-invalid")});
   pg.querySelectorAll(".nt,.meas").forEach(n=>n.classList.remove("bad","good","has-bad"));
@@ -203,7 +205,7 @@ function setSystem(v){
   SYS=v;try{localStorage.setItem("sightline-count-system",v)}catch(e){}
   $$(".sysbtn").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sys===v));
   $$(".sysname").forEach(x=>x.textContent=SYSTEMS[v].name);$$(".sysdir").forEach(x=>x.innerHTML=SYSTEMS[v].dir);
-  $$(".cslot").forEach(c=>{const i=c.querySelector(".cin");c.querySelector(".ans").textContent=shown(i.dataset.ans)});
+  $$(".cslot").forEach(c=>{const i=c.querySelector(".cin");c.querySelector(".ans").textContent=keyText(i.dataset.ans,i.dataset.rest)});
   // marks from the other system no longer apply
   $$(".cin").forEach(i=>{i.classList.remove("right","wrong","empty");i.removeAttribute("aria-invalid")});
   $$(".nt,.meas").forEach(n=>n.classList.remove("bad","good","has-bad"));$$(".paper .score").forEach(x=>x.textContent="");

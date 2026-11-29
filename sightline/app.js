@@ -213,7 +213,7 @@ function setOverlay(b){
   const ex=st.ex,pb=Math.max(0,b),pp=pos(pb);
   const L=$("#pLine");L.setAttribute("x1",pp.x+6);L.setAttribute("x2",pp.x+6);L.setAttribute("y1",pp.y0-8);L.setAttribute("y2",pp.y0+48);
   const playing=st.playing&&b>=0;
-  const mode=st.fadeMode,fb=mode==="slow"?4:.2,off=mode==="start"?0:mode==="beat3"?2:4;
+  const mode=st.playing&&st.mode==="listen"?"off":st.fadeMode,fb=mode==="slow"?4:.2,off=mode==="start"?0:mode==="beat3"?2:4;
   for(let m=0;m<ex.N;m++){const c=document.getElementById("cv"+m);if(!c)continue;
     const t=playing&&mode!=="off"?Math.max(0,Math.min(1,(b-(m*4+off))/fb)):0;c.setAttribute("opacity",t.toFixed(3))}
   ex.warnings.forEach((w,i)=>{const g=document.getElementById("w"+i);if(!g)return;
@@ -269,7 +269,7 @@ function fmtBeats(n){return n===1?"1 beat":(n%1?n.toFixed(1).replace(".5","½").
 function beatName(abs){const inM=abs%4,b=Math.floor(inM+1e-6)+1,f=Math.round((inM%1)*4);return b+["","e","&","a"][f]}
 function showReport(){
   const R=st.results;if(!R)return;
-  $("#runKind").textContent=R.mode==="mic"?"Your run · microphone":"Your run · tap along";
+  $("#runKind").textContent=R.mode==="mic"?"Your run · microphone":R.mode==="duet"?"Your run · tapping with the music":"Your run · tap along";
   $("#tScore").textContent=R.score;
   $("#tOn").textContent=`${R.onTime}/${R.items.length}`;
   $("#tPitch").textContent=R.mode==="mic"?`${R.right}/${R.items.length}`:"–";
@@ -374,7 +374,14 @@ async function micTest(){
 
 /* ---------- run control ---------- */
 function setBusy(b){["#inst","#key","#focus","#genBtn"].forEach(q=>$(q).disabled=b);$("#origBtn").disabled=b||!st.rhythmEx;$("#applyBtn").disabled=b}
-const PAD_IDLE="Press Start Tap Along, then tap here (or press Space) on every note";
+const PAD_IDLE="Press Tap Along or Tap with the Music, then tap here (or press Space) on every note";
+const BTNS={listen:["#listenBtn","▶ Listen"],play:["#playBtn","Tap Along"],duet:["#duetBtn","Tap with the Music"],mic:["#micBtn","🎤 Play with Microphone"]};
+const tapping=m=>m==="play"||m==="duet";
+// a soft instrument-like tone at concert pitch, routed through the run's bus so Stop silences it
+function tone(t,dur,midi){try{const f=440*Math.pow(2,(midi-69)/12),o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),g2=ctx.createGain();
+  o.type="triangle";o2.type="sine";o.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=.22;o2.connect(g2);g2.connect(g);o.connect(g);g.connect(bus||ctx.destination);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.32,t+.02);g.gain.setValueAtTime(.32,t+Math.max(.03,dur*.75));g.gain.exponentialRampToValueAtTime(.0001,t+dur*.95);
+  o.start(t);o2.start(t);o.stop(t+dur);o2.stop(t+dur)}catch(e){}}
 async function start(mode){
   if(st.playing){stop(false);return}
   audio();if(!ctx){$("#micMsg").textContent="Sound isn't available in this browser.";return}
@@ -389,11 +396,12 @@ async function start(mode){
   bus=ctx.createGain();bus.connect(ctx.destination);
   const clicks=mode==="mic"?4:(st.metro?4+st.ex.total:4);
   for(let k=0;k<clicks;k++)click(st.T0+k*st.spb,k%4===0);
+  if(mode==="listen"||mode==="duet"){const semi=INST(st.ex.inst).semi;
+    st.ex.events.forEach(e=>{if(!e.rest)tone(st.T0+(4+e.abs)*st.spb,e.dur*st.spb*.92,writtenMidi(e)-semi)})}
   st.playing=true;st.results=null;drawMarks();setBusy(true);
-  const on=$(mode==="mic"?"#micBtn":"#playBtn"),off=$(mode==="mic"?"#playBtn":"#micBtn");
-  on.textContent="■ Stop";off.disabled=true;
-  const pad=$("#pad");pad.disabled=mode!=="play";pad.classList.toggle("armed",true);pad.classList.toggle("listening",mode==="mic");
-  pad.textContent=mode==="play"?"Tap here on every note (or press Space)":"Listening… play your part";
+  Object.entries(BTNS).forEach(([m,[q]])=>{const b=$(q);if(m===mode)b.textContent="■ Stop";else b.disabled=true});
+  const pad=$("#pad");pad.disabled=!tapping(mode);pad.classList.toggle("armed",mode!=="listen");pad.classList.toggle("listening",mode==="mic");
+  pad.textContent=tapping(mode)?(mode==="duet"?"Tap along with the music on every note (or press Space)":"Tap here on every note (or press Space)"):mode==="mic"?"Listening… play your part":"Listen and follow the playhead. Count along in your head.";
   requestAnimationFrame(frame);
 }
 function frame(){
@@ -411,10 +419,11 @@ function stop(done){
   if(bus){try{bus.disconnect()}catch(e){}bus=null} // silences every metronome click still scheduled
   closeMic();
   const s=$("#status");s.classList.remove("live","pulse");s.textContent=done?"Done":"Stopped";
-  $("#playBtn").textContent="▶ Start Tap Along";$("#micBtn").textContent="🎤 Play with Microphone";
-  ["#playBtn","#micBtn"].forEach(q=>$(q).disabled=false);setBusy(false);
+  Object.values(BTNS).forEach(([q,label])=>{const b=$(q);b.textContent=label;b.disabled=false});setBusy(false);
   const pad=$("#pad");pad.disabled=true;pad.classList.remove("armed","listening");pad.style.removeProperty("--lvl");pad.textContent=PAD_IDLE;
+  if(done&&st.mode==="listen"){$("#recText").textContent="Now it's your turn: try Tap with the Music, then Tap Along on your own.";render();return}
   if(done){st.results=scoreRun();st.lastResults=Object.assign({ex:st.ex},st.results);showReport();
+    if(st.results.score===100&&window.sightlineCelebrate)window.sightlineCelebrate("Perfect run!",st.mode==="mic"?"Every note on time and every note right.":"Every note right on time.");
     if(st.mode==="mic"&&st.results.played===0){$("#micMsg").className="note-msg err";
       $("#micMsg").textContent="Sightline didn't hear any notes. Press Check microphone to test your input level, play closer to the microphone, and start playing right after the four count-in clicks."}}
   render();
@@ -430,7 +439,7 @@ function matchHit(beat){
   return null;
 }
 function userTap(){
-  if(!st.playing||st.mode!=="play")return;
+  if(!st.playing||!tapping(st.mode))return;
   tick();flash();matchHit((clock()-st.T0)/st.spb-4);
 }
 function flash(){const p=$("#pad");p.classList.add("hit");setTimeout(()=>p.classList.remove("hit"),90)}
@@ -475,6 +484,8 @@ $("#origBtn").addEventListener("click",()=>{st.rhythmEx=null;applyView();$("#opt
 $("#fadeMode").addEventListener("change",e=>{st.fadeMode=e.target.value});
 $("#metro").addEventListener("change",e=>st.metro=e.target.checked);
 $("#playBtn").addEventListener("click",()=>start("play"));
+$("#listenBtn").addEventListener("click",()=>start("listen"));
+$("#duetBtn").addEventListener("click",()=>start("duet"));
 $("#micBtn").addEventListener("click",()=>{if(testing)micTest();start("mic")});
 $("#micTest").addEventListener("click",micTest);
 const instSel=$("#inst");INSTR.forEach(i=>{const o=document.createElement("option");o.value=i.id;o.textContent=i.name;instSel.appendChild(o)});
@@ -484,7 +495,7 @@ instSel.addEventListener("change",()=>{st.inst=instSel.value;try{localStorage.se
 $("#applyBtn").addEventListener("click",()=>{if(st.results){st.fadeMode=st.results.nFade;st.warn=st.results.nWarn;
   $("#fadeMode").value=st.fadeMode;$("#warn").value=st.warn;syncOut();st.results=null;render();clearReport();$("#recText").textContent=`Settings applied: measures ${FADE_TXT[st.fadeMode]}, reminders ${st.warn?fmtBeats(st.warn)+" early":"off"}. Play it again.`}});
 $("#pad").addEventListener("pointerdown",e=>{e.preventDefault();userTap()});
-document.addEventListener("keydown",e=>{if(e.code==="Space"&&st.playing&&st.mode==="play"){e.preventDefault();if(!e.repeat)userTap()}});
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&st.playing&&tapping(st.mode)){e.preventDefault();if(!e.repeat)userTap()}});
 let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(st.ex)render()},120)});
 
 // initial state: the first piece, no run yet

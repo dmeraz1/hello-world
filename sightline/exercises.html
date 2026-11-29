@@ -61,11 +61,11 @@
   </section>
 
   <section id="tap" class="card stage" aria-labelledby="s3">
-    <div class="card-head"><span class="num n3">3</span><div><h2 id="s3">Perform it</h2><p>Press a start button and listen to the four-click count-in. Then tap once on every note, or play your instrument into the microphone.</p></div></div>
+    <div class="card-head"><span class="num n3">3</span><div><h2 id="s3">Perform it</h2><p>Work through the four steps: listen first, tap with the music, tap on your own, then play it. Every run starts with a four-click count-in.</p></div></div>
 
     <div class="controls">
       <div class="ctl"><label for="tempo">Tempo <output id="tempoOut">76 bpm</output></label><input id="tempo" type="range" min="50" max="120" step="2" value="76"></div>
-      <div class="ctl"><label class="check"><input id="metro" type="checkbox" checked> Metronome during Tap Along</label></div>
+      <div class="ctl"><label class="check"><input id="metro" type="checkbox" checked> Metronome</label></div>
     </div>
     <details class="more">
       <summary>More settings</summary>
@@ -82,10 +82,11 @@
       </div>
     </details>
 
-    <div class="go-row">
-      <button id="playBtn" class="go">▶ Start Tap Along</button>
-      <button id="micBtn" class="go-alt">🎤 Play with Microphone</button>
-      <button id="micTest">Check microphone</button>
+    <div class="modes" role="group" aria-label="Ways to practice">
+      <div class="mode"><span class="mstep">1</span><button id="listenBtn" class="go-alt">▶ Listen</button><p>Sightline plays the rhythm. Follow the playhead and count along.</p></div>
+      <div class="mode"><span class="mstep">2</span><button id="duetBtn" class="go-alt">Tap with the Music</button><p>Sightline plays while you tap every note. Your taps are scored.</p></div>
+      <div class="mode"><span class="mstep">3</span><button id="playBtn" class="go">Tap Along</button><p>You tap on your own with just the metronome. Measures disappear as you go.</p></div>
+      <div class="mode"><span class="mstep">4</span><button id="micBtn" class="go-alt">🎤 Play with Microphone</button><p>Play your instrument. Sightline scores your timing and notes. <button id="micTest" class="linkbtn">Check microphone</button></p></div>
     </div>
     <p id="micMsg" class="note-msg" role="status">Microphone mode listens to your instrument and scores your timing and your notes. Your browser will ask for permission. The sound stays on your device and isn't recorded or sent anywhere.</p>
 
@@ -103,7 +104,7 @@
       <span><i class="sw" style="border:2px solid var(--miss);border-radius:50%;width:10px;height:10px"></i>Missed</span>
       <span><i class="sw" style="background:var(--warn);width:8px;height:8px;transform:rotate(45deg)"></i>Wrong note</span>
     </div>
-    <button id="pad" class="pad" disabled>Press Start Tap Along, then tap here (or press Space) on every note</button>
+    <button id="pad" class="pad" disabled>Press Tap Along or Tap with the Music, then tap here (or press Space) on every note</button>
   </section>
 
   <section class="report" aria-label="Your results">
@@ -141,6 +142,7 @@
 <footer class="sitefoot">Sightline · free sight-reading practice for band students and directors</footer>
 </div>
 </div>
+<script src="celebrate.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
