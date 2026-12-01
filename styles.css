@@ -396,3 +396,10 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-colo
 /* ---------- how it was built ---------- */
 .evo-link{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
 .evo{display:block;width:100%;height:auto}
+
+/* ---------- what the microphone heard ---------- */
+.heard{border-top:1px solid var(--line);padding-top:10px}
+.heard summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14.5px}
+.heard ol{margin:8px 0 0;padding-left:22px;font:13px var(--f-mono);color:var(--ink);display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto}
+.heard li.off{color:var(--warn)}
+.heard li.miss{color:var(--miss)}

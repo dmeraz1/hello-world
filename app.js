@@ -234,10 +234,10 @@ function drawMarks(){
 function scoreRun(){
   const ex=st.ex,items=[];
   ex.events.forEach((e,i)=>{if(e.rest)return;const d=st.hits[i];
-    const s=d===undefined?"miss":d>=.2?"late":d<=-.22?"early":"ok";
+    const s=d===undefined?"miss":d>=.25?"late":d<=-.25?"early":"ok";
     let p=null,heard=null;
     if(st.mode==="mic"){const arr=st.pitches[i];
-      if(d===undefined)p=null;else if(!arr||arr.length<2)p="unclear";
+      if(d===undefined)p=null;else if(!arr||arr.length<1)p="unclear";
       else{heard=median(arr);const want=writtenMidi(e)-INST(ex.inst).semi,diff=((heard-want)%12+18)%12-6;p=Math.abs(diff)<=.6?"right":"wrong"}}
     items.push({e,i,s,d,p,heard})});
   const hes=items.filter(it=>it.s==="late"||it.s==="miss");
@@ -283,6 +283,11 @@ function showReport(){
     if(it.p==="wrong")bits.push(`${bits.length?"w":"W"}rong note: heard ${midiName(it.heard+INST(st.ex.inst).semi)}, written ${midiName(writtenMidi(it.e))}`);
     li.innerHTML=`<span class="where">m.${it.e.m+1} beat ${beatName(it.e.abs)}</span><span>${bits.join(", ")}</span>`+(l?` <span class="chip">${l}</span>`:"");ul.appendChild(li)});
   if(probs.length>8){const li=document.createElement("li");li.innerHTML=`<span class="where"></span><span>+ ${probs.length-8} more</span>`;ul.appendChild(li)}
+  const hb=$("#heardBox");if(hb){hb.hidden=R.mode!=="mic";if(R.mode==="mic"){const ol=$("#heardList"),semi=INST(st.ex.inst).semi;ol.innerHTML="";
+    R.items.forEach(it=>{const li=document.createElement("li"),w=midiName(writtenMidi(it.e)),h=it.heard!=null?midiName(it.heard+semi):"–";
+      li.className=it.s==="miss"?"miss":(it.p==="wrong"||it.s==="late")?"off":"";
+      li.textContent=`m.${it.e.m+1} beat ${beatName(it.e.abs)}: written ${w}, heard ${it.s==="miss"?"nothing":h}`+(it.d!==undefined?`, ${it.d>=0?"+":""}${it.d.toFixed(2)} beat`:"");ol.appendChild(li)});
+    $("#heardNote").textContent=`Allowed for a steady ${Math.round((st.latency||0)*1000)} ms delay. ${st.extraSounds||0} extra sound${st.extraSounds===1?"":"s"} ignored (breaths, key clicks, room noise).`}}
   $("#recText").textContent=R.msg+(R.mode==="mic"&&Math.abs(st.latency||0)>=.02?` (Sightline allowed for a steady ${Math.round(st.latency*1000)} ms delay from your speakers and microphone.)`:"");$("#applyBtn").hidden=false;
 }
 function clearReport(){
@@ -305,23 +310,30 @@ function tick(){if(!ctx)return;try{const t=ctx.currentTime,o=ctx.createOscillato
 let mic=null;
 async function openMic(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("This browser can't use the microphone. Try Chrome, Edge, Safari, or Firefox.");
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
-  mic={stream,src,an,buf:new Float32Array(2048),noise:[],thr:.02,on:false,peak:0,dip:false,dipLvl:1,cur:null,curMidi:null,cand:null,pend:null,onsets:[]};
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  const size=micLow()?4096:2048,src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=size;src.connect(an);
+  mic={stream,src,an,buf:new Float32Array(size),noise:[],thr:.02,on:false,peak:0,dip:false,dipLvl:1,cur:null,curMidi:null,cand:null,pend:null,onsets:[]};
 }
 function closeMic(){if(!mic)return;try{mic.stream.getTracks().forEach(t=>t.stop());mic.src.disconnect()}catch(e){}mic=null}
 // autocorrelation pitch detector for roughly 130–1400 Hz (covers the clarinet's sounding range)
+// low instruments (tenor/bari sax, bass clarinet, bass clef brass and bassoon) need a longer window
+const micLow=()=>{const i=INST(st.inst);return i.clef==="bass"||i.semi>=14};
+// YIN pitch detector: robust for reeds and brass, whose overtones can fool simpler methods
 function detect(buf,sr){
-  const n=buf.length;let rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);
-  if(rms<.006)return {rms,midi:null};
-  const minL=Math.floor(sr/1400),maxL=Math.floor(sr/130),W=n-maxL,r=new Float32Array(maxL+2);
-  let e0=0;for(let i=0;i<W;i++)e0+=buf[i]*buf[i];
-  let best=0;
-  for(let l=minL;l<=maxL+1;l++){let c=0,e1=0;for(let i=0;i<W;i++){c+=buf[i]*buf[i+l];e1+=buf[i+l]*buf[i+l]}r[l]=c/Math.sqrt(e0*e1+1e-12);if(r[l]>best)best=r[l]}
-  if(best<.8)return {rms,midi:null};
-  let L=-1;for(let l=minL+1;l<=maxL;l++)if(r[l]>=.93*best&&r[l]>=r[l-1]&&r[l]>=r[l+1]){L=l;break}
-  if(L<0)return {rms,midi:null};
-  const a=r[L-1],b=r[L],c=r[L+1],sh=(a-c)/(2*(a-2*b+c)||1),f=sr/(L+(isFinite(sh)?sh:0));
+  let n=buf.length,rms=0;for(let i=0;i<n;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/n);
+  if(rms<.004)return {rms,midi:null};
+  let x=buf,fs=sr;
+  if(n>=4096){const h=n>>1,y=new Float32Array(h);for(let i=0;i<h;i++)y[i]=(buf[2*i]+buf[2*i+1])*.5;x=y;fs=sr/2;n=h}
+  const fmin=micLow()?38:95,fmax=1500,W=n>>1,tMin=Math.max(2,Math.floor(fs/fmax)),tMax=Math.min(W-2,Math.ceil(fs/fmin));
+  const d=new Float32Array(tMax+2);
+  for(let t=1;t<=tMax+1;t++){let sum=0;for(let i=0;i<W;i++){const v=x[i]-x[i+t];sum+=v*v}d[t]=sum}
+  const c=new Float32Array(tMax+2);c[0]=1;let run=0;
+  for(let t=1;t<=tMax+1;t++){run+=d[t];c[t]=run>0?d[t]*t/run:1}
+  let T=-1;
+  for(let t=tMin;t<=tMax;t++){if(c[t]<.15){while(t+1<=tMax&&c[t+1]<c[t])t++;T=t;break}}
+  if(T<0){let bi=-1,bv=1;for(let t=tMin;t<=tMax;t++)if(c[t]<bv){bv=c[t];bi=t}if(bv<.35)T=bi}
+  if(T<1)return {rms,midi:null};
+  const a=c[T-1],b=c[T],cc=c[T+1],den=a-2*b+cc,sh=den?(a-cc)/(2*den):0,f=fs/(T+(isFinite(sh)&&Math.abs(sh)<1?sh:0));
   return {rms,midi:69+12*Math.log2(f/440)};
 }
 const SUSTAIN=4; // frames (~65 ms) a sound must last to count as a note; metronome clicks are much shorter
@@ -351,14 +363,33 @@ function micFrame(b){
   }
   if(mic.on&&!mic.pend&&midi!==null&&mic.cur){mic.cur.p.push(midi);if(mic.cur.p.length>=2)mic.curMidi=median(mic.cur.p)}
 }
-// after the run: measure the steady delay (speakers, Bluetooth, microphone), remove it, then match notes
+// after the run: line up what was heard with the written notes using timing and pitch,
+// allowing for extra sounds and missed notes, and remove the steady speaker/microphone delay
+const pcDist=(a,b)=>Math.abs((((a-b)%12)+18)%12-6);
+function align(ons,notes,want,delay){
+  const M=ons.length,N=notes.length,INF=1e9,SKIP_NOTE=2,SKIP_SOUND=1;
+  const D=Array.from({length:M+1},()=>new Float64Array(N+1).fill(INF)),B=Array.from({length:M+1},()=>new Uint8Array(N+1));
+  D[0][0]=0;
+  for(let i=0;i<=M;i++)for(let j=0;j<=N;j++){const v=D[i][j];if(v>=INF)continue;
+    if(i<M&&j<N){const dt=ons[i].b-delay-notes[j].e.abs,tc=Math.min(4,(dt/.3)**2),pc=ons[i].p===null?.4:(pcDist(ons[i].p,want[j])<=.6?0:1.2);
+      if(v+tc+pc<D[i+1][j+1]){D[i+1][j+1]=v+tc+pc;B[i+1][j+1]=1}}
+    if(i<M&&v+SKIP_SOUND<D[i+1][j]){D[i+1][j]=v+SKIP_SOUND;B[i+1][j]=2}
+    if(j<N&&v+SKIP_NOTE<D[i][j+1]){D[i][j+1]=v+SKIP_NOTE;B[i][j+1]=3}}
+  const pairs=[];let i=M,j=N;
+  while(i>0||j>0){const t=B[i][j];if(t===1){pairs.push([i-1,j-1]);i--;j--}else if(t===2)i--;else j--}
+  return pairs.reverse();
+}
 function micFinish(){
-  const ex=st.ex,starts=ex.events.filter(e=>!e.rest).map(e=>e.abs),ons=(mic?mic.onsets:st.micOnsets)||[];
-  const beatOf=t=>(t-st.T0)/st.spb-4,diffs=[];
-  ons.forEach(o=>{const bt=beatOf(o.t);let best=null;starts.forEach(a=>{const d=bt-a;if(best===null||Math.abs(d)<Math.abs(best))best=d});if(best!==null&&Math.abs(best)<.45)diffs.push(best)});
-  let delay=0;if(diffs.length>=4)delay=Math.max(-.05,Math.min(.4,median(diffs)*st.spb));
-  st.latency=delay;st.hits={};st.pitches={};st.ptr=0;
-  ons.forEach(o=>{const i=matchHit(beatOf(o.t)-delay/st.spb);if(i!=null)st.pitches[i]=o.p.slice(1)});
+  const ex=st.ex,semi=INST(ex.inst).semi,notes=ex.events.map((e,i)=>({e,i})).filter(o=>!o.e.rest),want=notes.map(n=>writtenMidi(n.e)-semi);
+  const ons=(mic?mic.onsets:[]).map(o=>{const fr=o.p.length>4?o.p.slice(2):o.p;return {b:(o.t-st.T0)/st.spb-4,p:fr.length?median(fr):null,frames:fr}});
+  const clampB=x=>Math.max(-.05/st.spb,Math.min(.45/st.spb,x));
+  const diffs=[];ons.forEach(o=>{let best=null;notes.forEach((n,j)=>{if(o.p!==null&&pcDist(o.p,want[j])>.6)return;const d=o.b-n.e.abs;if(best===null||Math.abs(d)<Math.abs(best))best=d});
+    if(best!==null&&Math.abs(best)<.5)diffs.push(best)});
+  let delay=clampB(diffs.length>=4?median(diffs):0),pairs=align(ons,notes,want,delay);
+  const good=pairs.filter(([i,j])=>ons[i].p!==null&&pcDist(ons[i].p,want[j])<=.6).map(([i,j])=>ons[i].b-notes[j].e.abs);
+  if(good.length>=4){delay=clampB(median(good));pairs=align(ons,notes,want,delay)}
+  st.latency=delay*st.spb;st.hits={};st.pitches={};st.extraSounds=ons.length-pairs.length;
+  pairs.forEach(([i,j])=>{const n=notes[j];st.hits[n.i]=ons[i].b-delay-n.e.abs;st.pitches[n.i]=ons[i].frames});
 }
 
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
@@ -401,7 +432,7 @@ async function start(mode){
   if(mode==="mic"){
     $("#micMsg").className="note-msg";$("#micMsg").textContent="Asking for the microphone…";
     try{await openMic()}catch(err){$("#micMsg").className="note-msg err";$("#micMsg").textContent=micError(err);return}
-    $("#micMsg").textContent=`Listening for ${INST(st.inst).name}. Play with the metronome; Sightline ignores the clicks. Headphones help if you have them.`;
+    $("#micMsg").textContent=`Listening for ${INST(st.inst).name}. Play with the metronome; Sightline ignores the clicks. On a phone or tablet, keep it 3 to 6 feet from your bell, and use wired headphones for the metronome if you can.`;
   }
   st.mode=mode;st.hits={};st.pitches={};st.ptr=0;
   st.noteIdx=st.ex.events.map((e,i)=>e.rest?-1:i).filter(i=>i>=0);
