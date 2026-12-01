@@ -283,7 +283,7 @@ function showReport(){
     if(it.p==="wrong")bits.push(`${bits.length?"w":"W"}rong note: heard ${midiName(it.heard+INST(st.ex.inst).semi)}, written ${midiName(writtenMidi(it.e))}`);
     li.innerHTML=`<span class="where">m.${it.e.m+1} beat ${beatName(it.e.abs)}</span><span>${bits.join(", ")}</span>`+(l?` <span class="chip">${l}</span>`:"");ul.appendChild(li)});
   if(probs.length>8){const li=document.createElement("li");li.innerHTML=`<span class="where"></span><span>+ ${probs.length-8} more</span>`;ul.appendChild(li)}
-  $("#recText").textContent=R.msg;$("#applyBtn").hidden=false;
+  $("#recText").textContent=R.msg+(R.mode==="mic"&&Math.abs(st.latency||0)>=.02?` (Sightline allowed for a steady ${Math.round(st.latency*1000)} ms delay from your speakers and microphone.)`:"");$("#applyBtn").hidden=false;
 }
 function clearReport(){
   $("#runKind").textContent="No run yet";["#tScore","#tOn","#tPitch","#tHes"].forEach(q=>$(q).textContent="–");
@@ -296,7 +296,7 @@ let ctx=null,bus=null;
 function audio(){if(!ctx){try{ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){ctx=null}}if(ctx&&ctx.state==="suspended")ctx.resume();return ctx}
 const clock=()=>ctx?ctx.currentTime:performance.now()/1000;
 function click(t,acc){try{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1560:1040;
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.45:.25,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.45:.25,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.022);
   o.connect(g);g.connect(bus||ctx.destination);o.start(t);o.stop(t+.06)}catch(e){}}
 function tick(){if(!ctx)return;try{const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.value=620;
   g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.0001,t+.07);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.08)}catch(e){}}
@@ -307,7 +307,7 @@ async function openMic(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("This browser can't use the microphone. Try Chrome, Edge, Safari, or Firefox.");
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=2048;src.connect(an);
-  mic={stream,src,an,buf:new Float32Array(2048),noise:[],thr:.02,on:false,peak:0,dip:false,dipLvl:1,cur:null,curMidi:null,cand:null,candN:0};
+  mic={stream,src,an,buf:new Float32Array(2048),noise:[],thr:.02,on:false,peak:0,dip:false,dipLvl:1,cur:null,curMidi:null,cand:null,pend:null,onsets:[]};
 }
 function closeMic(){if(!mic)return;try{mic.stream.getTracks().forEach(t=>t.stop());mic.src.disconnect()}catch(e){}mic=null}
 // autocorrelation pitch detector for roughly 130–1400 Hz (covers the clarinet's sounding range)
@@ -324,28 +324,41 @@ function detect(buf,sr){
   const a=r[L-1],b=r[L],c=r[L+1],sh=(a-c)/(2*(a-2*b+c)||1),f=sr/(L+(isFinite(sh)?sh:0));
   return {rms,midi:69+12*Math.log2(f/440)};
 }
+const SUSTAIN=4; // frames (~65 ms) a sound must last to count as a note; metronome clicks are much shorter
+function shortRms(buf){let r=0;const n=buf.length,k=Math.min(512,n);for(let i=n-k;i<n;i++)r+=buf[i]*buf[i];return Math.sqrt(r/k)}
 function micFrame(b){
   if(!mic)return;
   mic.an.getFloatTimeDomainData(mic.buf);
-  const {rms,midi}=detect(mic.buf,ctx.sampleRate),now=clock();
+  const {midi}=detect(mic.buf,ctx.sampleRate),rms=shortRms(mic.buf),now=clock();
   $("#pad").style.setProperty("--lvl",Math.min(100,Math.round(rms*900))+"%");
   if(now<st.T0){mic.noise.push(rms);return} // quiet moment before the count-in: measure the room
   if(mic.noise.length){mic.thr=Math.max(.015,median(mic.noise)*4);mic.noise=[]}
-  if(b<-.4)return; // ignore the count-in clicks
-  const lat=.035;let onset=false;
-  if(!mic.on){if(rms>mic.thr){mic.on=true;onset=true;mic.peak=rms;mic.dip=false}}
+  if(b<-.4)return; // ignore the count-in
+  const lat=.012; // the short analysis window trails the sound slightly
+  const confirm=(t,pv)=>{const o={t:t-lat,p:pv||[]};mic.onsets.push(o);mic.cur=o;mic.curMidi=null;flash()};
+  if(!mic.on){if(rms>mic.thr){mic.on=true;mic.peak=rms;mic.dip=false;mic.pend={t:now,n:1,p:[]}}}
+  else if(rms<mic.thr*.5){mic.on=false;mic.pend=null}
   else{
-    if(rms<mic.thr*.5){mic.on=false}
-    else{mic.peak=Math.max(mic.peak,rms);
+    mic.peak=Math.max(mic.peak,rms);
+    if(mic.pend){mic.pend.n++;if(midi!==null)mic.pend.p.push(midi);
+      if(mic.pend.n>=SUSTAIN){confirm(mic.pend.t,mic.pend.p);mic.pend=null}}
+    else{
       if(rms<mic.peak*.45){mic.dip=true;mic.dipLvl=rms}
-      else if(mic.dip&&rms>mic.dipLvl*1.8){onset=true;mic.peak=rms;mic.dip=false} // re-tongued note
+      else if(mic.dip&&rms>mic.dipLvl*1.8){mic.pend={t:now,n:1,p:[]};mic.peak=rms;mic.dip=false} // re-tongued note (still has to last)
       if(midi!==null&&mic.curMidi!==null&&Math.abs(midi-mic.curMidi)>=.7){ // slurred to a new pitch
-        if(mic.cand!==null&&Math.abs(midi-mic.cand)<.5){if(++mic.candN>=3){onset=true;mic.cand=null}}else{mic.cand=midi;mic.candN=1}
+        if(mic.cand&&Math.abs(midi-mic.cand.m)<.5){if(++mic.cand.n>=3){confirm(mic.cand.t,[midi]);mic.cand=null}}else mic.cand={m:midi,n:1,t:now}
       }else mic.cand=null}
   }
-  if(onset){const beat=(now-lat-st.T0)/st.spb-4;mic.cur=matchHit(beat);mic.curMidi=null;flash()}
-  if(mic.on&&midi!==null&&mic.cur!=null){(st.pitches[mic.cur]=st.pitches[mic.cur]||[]).push(midi);
-    const arr=st.pitches[mic.cur];if(arr.length>=2)mic.curMidi=median(arr)}
+  if(mic.on&&!mic.pend&&midi!==null&&mic.cur){mic.cur.p.push(midi);if(mic.cur.p.length>=2)mic.curMidi=median(mic.cur.p)}
+}
+// after the run: measure the steady delay (speakers, Bluetooth, microphone), remove it, then match notes
+function micFinish(){
+  const ex=st.ex,starts=ex.events.filter(e=>!e.rest).map(e=>e.abs),ons=(mic?mic.onsets:st.micOnsets)||[];
+  const beatOf=t=>(t-st.T0)/st.spb-4,diffs=[];
+  ons.forEach(o=>{const bt=beatOf(o.t);let best=null;starts.forEach(a=>{const d=bt-a;if(best===null||Math.abs(d)<Math.abs(best))best=d});if(best!==null&&Math.abs(best)<.45)diffs.push(best)});
+  let delay=0;if(diffs.length>=4)delay=Math.max(-.05,Math.min(.4,median(diffs)*st.spb));
+  st.latency=delay;st.hits={};st.pitches={};st.ptr=0;
+  ons.forEach(o=>{const i=matchHit(beatOf(o.t)-delay/st.spb);if(i!=null)st.pitches[i]=o.p.slice(1)});
 }
 
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
@@ -388,13 +401,13 @@ async function start(mode){
   if(mode==="mic"){
     $("#micMsg").className="note-msg";$("#micMsg").textContent="Asking for the microphone…";
     try{await openMic()}catch(err){$("#micMsg").className="note-msg err";$("#micMsg").textContent=micError(err);return}
-    $("#micMsg").textContent="Listening. Play each note clearly; the metronome only counts you in so the microphone hears just you.";
+    $("#micMsg").textContent=`Listening for ${INST(st.inst).name}. Play with the metronome; Sightline ignores the clicks. Headphones help if you have them.`;
   }
   st.mode=mode;st.hits={};st.pitches={};st.ptr=0;
   st.noteIdx=st.ex.events.map((e,i)=>e.rest?-1:i).filter(i=>i>=0);
   st.spb=60/st.tempo;st.T0=clock()+(mode==="mic"?.8:.25);
   bus=ctx.createGain();bus.connect(ctx.destination);
-  const clicks=mode==="mic"?4:(st.metro?4+st.ex.total:4);
+  const clicks=st.metro?4+st.ex.total:4;
   for(let k=0;k<clicks;k++)click(st.T0+k*st.spb,k%4===0);
   if(mode==="listen"||mode==="duet"){const semi=INST(st.ex.inst).semi;
     st.ex.events.forEach(e=>{if(!e.rest)tone(st.T0+(4+e.abs)*st.spb,e.dur*st.spb*.92,writtenMidi(e)-semi)})}
@@ -417,6 +430,7 @@ function frame(){
 function stop(done){
   st.playing=false;
   if(bus){try{bus.disconnect()}catch(e){}bus=null} // silences every metronome click still scheduled
+  if(done&&st.mode==="mic")micFinish();
   closeMic();
   const s=$("#status");s.classList.remove("live","pulse");s.textContent=done?"Done":"Stopped";
   Object.values(BTNS).forEach(([q,label])=>{const b=$(q);b.textContent=label;b.disabled=false});setBusy(false);
