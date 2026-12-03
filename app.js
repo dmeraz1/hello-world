@@ -377,17 +377,17 @@ function align(ons,notes,want,delay){
     if(j<N&&v+SKIP_NOTE<D[i][j+1]){D[i][j+1]=v+SKIP_NOTE;B[i][j+1]=3}}
   const pairs=[];let i=M,j=N;
   while(i>0||j>0){const t=B[i][j];if(t===1){pairs.push([i-1,j-1]);i--;j--}else if(t===2)i--;else j--}
-  return pairs.reverse();
+  pairs.reverse();pairs.cost=D[M][N];return pairs;
 }
 function micFinish(){
   const ex=st.ex,semi=INST(ex.inst).semi,notes=ex.events.map((e,i)=>({e,i})).filter(o=>!o.e.rest),want=notes.map(n=>writtenMidi(n.e)-semi);
   const ons=(mic?mic.onsets:[]).map(o=>{const fr=o.p.length>4?o.p.slice(2):o.p;return {b:(o.t-st.T0)/st.spb-4,p:fr.length?median(fr):null,frames:fr}});
-  const clampB=x=>Math.max(-.05/st.spb,Math.min(.45/st.spb,x));
-  const diffs=[];ons.forEach(o=>{let best=null;notes.forEach((n,j)=>{if(o.p!==null&&pcDist(o.p,want[j])>.6)return;const d=o.b-n.e.abs;if(best===null||Math.abs(d)<Math.abs(best))best=d});
-    if(best!==null&&Math.abs(best)<.5)diffs.push(best)});
-  let delay=clampB(diffs.length>=4?median(diffs):0),pairs=align(ons,notes,want,delay);
-  const good=pairs.filter(([i,j])=>ons[i].p!==null&&pcDist(ons[i].p,want[j])<=.6).map(([i,j])=>ons[i].b-notes[j].e.abs);
-  if(good.length>=4){delay=clampB(median(good));pairs=align(ons,notes,want,delay)}
+  // phones, tablets, and Bluetooth can delay the sound by a lot, so try every delay from 0 to 1 second
+  // and keep the one where what was heard fits the music best (timing and pitch together)
+  let delay=0,pairs=align(ons,notes,want,0);
+  if(ons.length){for(let ms=-100;ms<=1000;ms+=10){const d=ms/1000/st.spb,pr=align(ons,notes,want,d);if(pr.cost<pairs.cost){pairs=pr;delay=d}}
+    const good=pairs.filter(([i,j])=>ons[i].p!==null&&pcDist(ons[i].p,want[j])<=.6).map(([i,j])=>ons[i].b-notes[j].e.abs);
+    if(good.length>=4){const d2=median(good),pr=align(ons,notes,want,d2);if(pr.cost<=pairs.cost+.5){delay=d2;pairs=pr}}}
   st.latency=delay*st.spb;st.hits={};st.pitches={};st.extraSounds=ons.length-pairs.length;
   pairs.forEach(([i,j])=>{const n=notes[j];st.hits[n.i]=ons[i].b-delay-n.e.abs;st.pitches[n.i]=ons[i].frames});
 }
@@ -456,7 +456,7 @@ function frame(){
   else{s.textContent=`m.${Math.min(st.ex.N,Math.floor(b/4)+1)} · beat ${Math.floor(b%4)+1}`;s.classList.toggle("pulse",(b%1)<.15)}
   setOverlay(b);
   if(st.mode==="mic")micFrame(b);
-  if(b>st.ex.total+.7)stop(true);else requestAnimationFrame(frame);
+  if(b>st.ex.total+.7+(st.mode==="mic"?1.05/st.spb:0))stop(true);else requestAnimationFrame(frame); // mic: wait for delayed sound
 }
 function stop(done){
   st.playing=false;
