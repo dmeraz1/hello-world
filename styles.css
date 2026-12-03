@@ -393,10 +393,6 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-colo
 .kinds p{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)}
 .kinds b{color:var(--ink)}
 
-/* ---------- how it was built ---------- */
-.evo-link{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
-.evo{display:block;width:100%;height:auto}
-
 /* ---------- what the microphone heard ---------- */
 .heard{border-top:1px solid var(--line);padding-top:10px}
 .heard summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:14.5px}

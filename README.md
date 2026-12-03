@@ -6,7 +6,7 @@ Live at **https://dmeraz1.github.io/hello-world/** once GitHub Pages publishes t
 
 ## Pages
 
-- `index.html`: welcome page with the cartoon band-classroom banner, an overview of each section, and "How Sightline was built"
+- `index.html`: welcome page with the cartoon band-classroom banner and an overview of each section
 - `exercises.html` + `app.js`: **1. Sight-Reading Exercises.** A disappearing-measure trainer for any band instrument (treble or bass clef). Four practice steps: Listen, Tap with the Music, Tap Along, and Play with Microphone (scores timing and notes). Also key changes and new rhythms.
 - `worksheet.html` + `worksheet.js`: **2. Worksheets.** 10 paper-style exercises, each a continuous line of 10 measures (quarters, halves, triplets, sixteenths, syncopation). Students type the count under every note in the Standard or Eastman system, with rests in parentheses like (3). Includes self-check, answer key, and printing.
 - `scales.html` + `scales.js`: **3. Major Scales.** All 12 major scales for 13 wind band instruments, as octave scales or full range, in a comfortable written range for each, with playback at concert pitch.
@@ -14,7 +14,6 @@ Live at **https://dmeraz1.github.io/hello-world/** once GitHub Pages publishes t
 - `styles.css`: shared styles (colors at the top under `:root`)
 - `celebrate.js`: fireworks popup for perfect scores
 - `print.js`: printing (inside embedded previews that block printing, it saves a print-ready file instead)
-- `images/`: the "then and now" picture of how Sightline developed
 
 ## Publishing with GitHub Pages
 
