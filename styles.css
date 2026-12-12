@@ -163,7 +163,7 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-colo
 .warn{transition:opacity .2s}
 .warn.off{opacity:0}
 .warn.rest-dim{opacity:.6}
-.hl{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1;stroke-dasharray:3 3}
+.hl{fill:var(--warn-soft);fill-opacity:.75;stroke:var(--warn);stroke-width:1;stroke-dasharray:3 3}
 .play-line{stroke:var(--accent);stroke-width:2.5}
 .mk-ok{fill:var(--ok)}
 .mk-late{fill:var(--miss)}

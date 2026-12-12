@@ -171,7 +171,7 @@ function render(){
   }
   for(let m=0;m<ex.N;m++){const b=mBox(m);el("line",{class:"bar"+(m===ex.N-1?" end":""),x1:b.mx+b.mw,x2:b.mx+b.mw,y1:b.y0,y2:b.y0+40},svg);
     if(m%g.mpl===0){const t=el("text",{class:"mnum",x:b.mx-10,y:b.y0-g.pad+12},svg);t.textContent=m+1}}
-  const hlG=el("g",{},svg);
+  const hlG=el("g",{class:"hls"},null);svg.insertBefore(hlG,svg.firstChild); // highlights go behind the staff lines so line and space stay visible
   // notes whose x falls between x1 and x2 on the same line as beat b
   const notesNear=(b,x1,x2)=>{const y0=pos(b).y0;return ex.events.filter(e=>{if(e.rest)return false;const q=pos(e.abs),x=q.x+6;return q.y0===y0&&x>=x1-8&&x<=x2+8})};
   ex.warnings.forEach(w=>{if(w.label==="Over the break")return;
