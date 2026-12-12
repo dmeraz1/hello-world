@@ -125,23 +125,38 @@ function nearTricky(ex,b){return ex.warnings.some(w=>b>=w.start-.51&&b<w.start+w
 /* ---------- drawing ---------- */
 function el(tag,attrs,parent){const e=document.createElementNS(svgNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
 // space notes like printed music: shorter notes get less room, but never too little
-const noteWeight=d=>.6*Math.sqrt(d/.25); // sixteenth .6, eighth .85, quarter 1.2, half 1.7, whole 2.4
-const MIN_UNIT=34; // px per weight unit, so beamed sixteenths stay readable
+const noteWeight=d=>.75*Math.pow(d/.25,.45); // sixteenth .75, eighth 1.02, quarter 1.39, half 1.9, whole 2.6
+const COMFY_UNIT=38,MIN_UNIT=36; // px per weight unit: aim for comfy; never squeeze below the minimum
 function staffStep(e){return e.step+(st.ex.clef==="bass"?12:0)}
 function noteTop(e){const ss=staffStep(e);return 40-ss*5-(ss<4?36:8)}   // relative to the top staff line
 function noteBottom(e){const ss=staffStep(e);return 40-ss*5+(ss>=4?36:8)}
 function computeGeo(){
   const ex=st.ex,w=Math.max(320,$("#scoreWrap").clientWidth),N=ex.N,keyW=Math.abs(ex.fifths)*9;
   const lay=[];for(let m=0;m<N;m++)lay.push({starts:[],durs:[],ws:[],cum:[],sum:0});
-  ex.events.forEach(e=>{const L=lay[e.m],wt=noteWeight(e.dur);L.starts.push(e.abs);L.durs.push(e.dur);L.cum.push(L.sum);L.ws.push(wt);L.sum+=wt});
-  const maxSum=Math.max(...lay.map(L=>L.sum),1),left=40+keyW+26;
-  let mpl=w<640?2:4;while(mpl>1&&((w-left-6)/mpl-26)/maxSum<MIN_UNIT)mpl--;
+  ex.events.forEach((e,i)=>{const L=lay[e.m],nx=ex.events[i+1];
+    let wt=noteWeight(e.dur);
+    if(e.tok==="dq"||e.tok==="de"||e.tok==="dh")wt+=.3;          // room for the dot
+    if(nx&&nx.m===e.m&&!nx.rest&&nx.acc!==null)wt+=.35;          // room for the next note's sharp or flat
+    L.starts.push(e.abs);L.durs.push(e.dur);L.cum.push(L.sum);L.ws.push(wt);L.sum+=wt});
+  const maxSum=Math.max(...lay.map(L=>L.sum),1),leftOf=line=>40+keyW+(line===0?26:4),maxPer=w<640?2:4;
+  // on narrow screens a very dense measure scrolls sideways rather than squeezing notes together
+  let wide=w;const need=Math.ceil(MIN_UNIT*maxSum+26+leftOf(0)+6);if(need>w)wide=need;
+  const nat=m=>26+lay[m].sum*COMFY_UNIT,lineSets=[];let cur=[],used=0;
+  for(let m=0;m<N;m++){const avail=wide-leftOf(lineSets.length)-6;
+    if(cur.length&&(used+nat(m)>avail||cur.length>=maxPer)){lineSets.push(cur);cur=[];used=0}
+    cur.push(m);used+=nat(m)}
+  if(cur.length)lineSets.push(cur);
+  const boxes=[];
+  lineSets.forEach((ms,line)=>{const left=leftOf(line),avail=wide-left-6,tot=ms.reduce((a,m)=>a+nat(m),0);
+    const last=line===lineSets.length-1,fill=last&&tot<avail*.6?1:avail/tot; // a short last line isn't stretched
+    let x=left;ms.forEach(m=>{const mw=nat(m)*fill;boxes[m]={mx:x,mw,line};x+=mw})});
+  const mpl=Math.max(...lineSets.map(l=>l.length));
   const notes=ex.events.filter(e=>!e.rest);
   const topMin=Math.min(-10,...notes.map(noteTop)),botMax=Math.max(50,...notes.map(noteBottom));
-  const pad=Math.max(50,-topMin+46),markY=botMax+14,lineH=pad+markY+22,lines=Math.ceil(N/mpl);
-  return {w,mpl,lineH,lines,keyW,pad,markY,topMin,botMax,lay,h:lines*lineH+6};
+  const pad=Math.max(50,-topMin+46)+(st.labelExtra||0),markY=botMax+14,lineH=pad+markY+22;
+  return {w:wide,mpl,lineH,lines:lineSets.length,lineSets,boxes,keyW,pad,markY,topMin,botMax,lay,h:lineSets.length*lineH+6};
 }
-function mBox(m){const g=st.geo,line=Math.floor(m/g.mpl),idx=m%g.mpl,left=40+g.keyW+(line===0?26:4),mw=(g.w-left-6)/g.mpl;return {mx:left+idx*mw,mw,y0:line*g.lineH+g.pad,line}}
+function mBox(m){const g=st.geo,b=g.boxes[m];return {mx:b.mx,mw:b.mw,y0:b.line*g.lineH+g.pad,line:b.line}}
 function pos(b){const ex=st.ex,g=st.geo;b=Math.max(0,Math.min(ex.total-.001,b));const m=Math.min(ex.N-1,Math.floor(b/4)),bx=mBox(m),L=g.lay[m],unit=(bx.mw-26)/(L.sum||1);
   let k=0;while(k+1<L.starts.length&&L.starts[k+1]<=b+1e-9)k++;
   const into=L.starts.length?Math.max(0,Math.min(1,(b-L.starts[k])/L.durs[k])):0,u=L.starts.length?L.cum[k]+into*L.ws[k]:0;
@@ -160,7 +175,7 @@ function render(){
   const ex=st.ex,g=st.geo=computeGeo(),svg=$("#score"),bass=ex.clef==="bass",OFF=bass?12:0,S=e=>e.step+OFF;
   svg.innerHTML="";svg.setAttribute("width",g.w);svg.setAttribute("height",g.h);svg.setAttribute("viewBox",`0 0 ${g.w} ${g.h}`);
   for(let L=0;L<g.lines;L++){
-    const y0=L*g.lineH+50,lastM=Math.min(ex.N-1,(L+1)*g.mpl-1),xEnd=mBox(lastM).mx+mBox(lastM).mw;
+    const y0=L*g.lineH+g.pad,ms=g.lineSets[L],lastM=ms[ms.length-1],xEnd=mBox(lastM).mx+mBox(lastM).mw;
     const staff=el("g",{class:"staff"},svg);
     for(let i=0;i<5;i++)el("line",{x1:6,x2:xEnd,y1:y0+i*10,y2:y0+i*10},staff);
     const c=el("text",{class:"clef",x:8,y:bass?y0+21:y0+33},svg);c.textContent=bass?"𝄢":"𝄞";
@@ -170,7 +185,7 @@ function render(){
     el("line",{class:"bar",x1:6,x2:6,y1:y0,y2:y0+40},svg);
   }
   for(let m=0;m<ex.N;m++){const b=mBox(m);el("line",{class:"bar"+(m===ex.N-1?" end":""),x1:b.mx+b.mw,x2:b.mx+b.mw,y1:b.y0,y2:b.y0+40},svg);
-    if(m%g.mpl===0){const t=el("text",{class:"mnum",x:b.mx-10,y:b.y0-g.pad+12},svg);t.textContent=m+1}}
+    if(g.lineSets[b.line][0]===m){const t=el("text",{class:"mnum",x:b.mx-10,y:b.y0-g.pad+12},svg);t.textContent=m+1}}
   const hlG=el("g",{class:"hls"},null);svg.insertBefore(hlG,svg.firstChild); // highlights go behind the staff lines so line and space stay visible
   // notes whose x falls between x1 and x2 on the same line as beat b
   const notesNear=(b,x1,x2)=>{const y0=pos(b).y0;return ex.events.filter(e=>{if(e.rest)return false;const q=pos(e.abs),x=q.x+6;return q.y0===y0&&x>=x1-8&&x<=x2+8})};
@@ -179,16 +194,20 @@ function render(){
     const x2=endB>=(m+1)*4-1e-6?bx.mx+bx.mw-3:pos(endB).x-2,near=notesNear(w.start,p.x,x2);
     const top=Math.min(-9,...near.map(noteTop).map(v=>v-3)),bot=Math.max(49,...near.map(noteBottom).map(v=>v+3));
     el("rect",{class:"hl",x:p.x-5,y:p.y0+top,width:Math.max(16,x2-p.x+5),height:bot-top,rx:7},hlG)});
+  const placed=[];let needMore=0;
   ex.warnings.forEach((w,i)=>{const p=pos(w.start),gw=el("g",{class:"warn",id:"w"+i},svg),tw=w.label.length*6+16;
     const lx=Math.max(2,Math.min(p.x-4,st.geo.w-tw-2)); // keep the label inside the music on narrow screens
-    const near=notesNear(w.start,lx,lx+tw),top=Math.min(-13,...near.map(noteTop).map(v=>v-6)),ly=p.y0+top-17;
+    const near=notesNear(w.start,lx,lx+tw),top=Math.min(-13,...near.map(noteTop).map(v=>v-6));let ly=p.y0+top-17;
+    while(placed.some(r=>lx<r.x+r.w+3&&r.x<lx+tw+3&&ly<r.y+19&&r.y<ly+19))ly-=20; // stack instead of overlapping
+    placed.push({x:lx,y:ly,w:tw});needMore=Math.max(needMore,(p.y0-st.geo.pad+18)-ly);
     el("rect",{x:lx,y:ly,width:tw,height:17,rx:8.5},gw);
     const t=el("text",{x:lx+8,y:ly+12},gw);t.textContent="! "+w.label;
-    el("path",{d:`M${p.x+2} ${ly+17} v5`},gw)});
+    el("path",{d:`M${p.x+2} ${ly+17} V${p.y0+top+5}`},gw)});
+  if(needMore>0&&!render.again){st.labelExtra=(st.labelExtra||0)+Math.ceil(needMore);render.again=true;render();render.again=false;return}
   // beam groups (eighths and sixteenths inside one beat)
   const groups=[];let cur=null;
   ex.events.forEach((e,i)=>{const inM=e.abs-e.m*4,beat=Math.floor(inM+1e-6);
-    const beamable=!e.rest&&(e.tok==="e"||e.tok==="s")&&inM+e.dur<=beat+1+1e-6;
+    const beamable=!e.rest&&(e.tok==="e"||e.tok==="s"||e.tok==="de")&&inM+e.dur<=beat+1+1e-6;
     if(beamable&&cur&&cur.m===e.m&&cur.beat===beat&&cur.last===i-1){cur.ids.push(i);cur.last=i}
     else{cur=beamable?{m:e.m,beat,ids:[i],last:i}:null;if(cur)groups.push(cur)}});
   const inGroup={};groups.forEach(gr=>{if(gr.ids.length>1)gr.ids.forEach(i=>inGroup[i]=gr)});
@@ -219,8 +238,10 @@ function render(){
     pts.forEach(p=>el("line",{class:"stem",x1:p.x,x2:p.x,y1:p.y,y2:by},host));
     const th=4.4,dir=up?1:-1,y1=up?by:by-th;
     el("rect",{class:"beam",x:pts[0].x-.6,y:y1,width:pts[pts.length-1].x-pts[0].x+1.2,height:th},host);
-    for(let k=0;k<pts.length-1;k++)if(pts[k].e.tok==="s"&&pts[k+1].e.tok==="s")
-      el("rect",{class:"beam",x:pts[k].x-.6,y:y1+7*dir,width:pts[k+1].x-pts[k].x+1.2,height:th},host);
+    for(let k=0;k<pts.length;k++){if(pts[k].e.tok!=="s")continue;const nx=pts[k+1],pv=pts[k-1];
+      if(nx&&nx.e.tok==="s")el("rect",{class:"beam",x:pts[k].x-.6,y:y1+7*dir,width:nx.x-pts[k].x+1.2,height:th},host);
+      else if(!(pv&&pv.e.tok==="s")){const len=Math.min(10,Math.abs(((nx||pv).x-pts[k].x))*.45),x0=k===0?pts[k].x-.6:pts[k].x-len;
+        el("rect",{class:"beam",x:x0,y:y1+7*dir,width:len+.6,height:th},host)}}
   });
   const cv=el("g",{id:"covers"},svg);
   for(let m=0;m<ex.N;m++){const bx=mBox(m);el("rect",{class:"cover",id:"cv"+m,x:bx.mx-2,y:bx.y0-st.geo.pad+16,width:bx.mw+4,height:st.geo.lineH-20,opacity:0},cv)}
@@ -231,6 +252,7 @@ function render(){
 }
 function setOverlay(b){
   const ex=st.ex,pb=Math.max(0,b),pp=pos(pb);
+  const wrap=$("#scoreWrap");if(st.playing&&wrap.scrollWidth>wrap.clientWidth+2){const tx=Math.max(0,pp.x+6-wrap.clientWidth*.3);if(Math.abs(wrap.scrollLeft-tx)>24)wrap.scrollLeft=tx}
   const L=$("#pLine");L.setAttribute("x1",pp.x+6);L.setAttribute("x2",pp.x+6);L.setAttribute("y1",pp.y0+Math.min(-8,st.geo.topMin));L.setAttribute("y2",pp.y0+Math.max(48,st.geo.botMax));
   const playing=st.playing&&b>=0;
   const mode=st.playing&&st.mode==="listen"?"off":st.fadeMode,fb=mode==="slow"?4:.2,off=mode==="start"?0:mode==="beat3"?2:4;
@@ -510,6 +532,7 @@ function userTap(){
 function flash(){const p=$("#pad");p.classList.add("hit");setTimeout(()=>p.classList.remove("hit"),90)}
 
 function applyView(){
+  st.labelExtra=0;
   const src=st.rhythmEx||st.base,ex=forInstrument(src,st.inst,st.key==="orig"?undefined:+st.key);
   st.ex=ex;st.results=null;
   $("#exTitle").textContent=`${ex.title} · ${INST(st.inst).name.split(" (")[0]} · ${keyName(ex.fifths)}${st.rhythmEx?" · new rhythms":""}`;
