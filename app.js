@@ -124,13 +124,28 @@ function nearTricky(ex,b){return ex.warnings.some(w=>b>=w.start-.51&&b<w.start+w
 
 /* ---------- drawing ---------- */
 function el(tag,attrs,parent){const e=document.createElementNS(svgNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+// space notes like printed music: shorter notes get less room, but never too little
+const noteWeight=d=>.6*Math.sqrt(d/.25); // sixteenth .6, eighth .85, quarter 1.2, half 1.7, whole 2.4
+const MIN_UNIT=34; // px per weight unit, so beamed sixteenths stay readable
+function staffStep(e){return e.step+(st.ex.clef==="bass"?12:0)}
+function noteTop(e){const ss=staffStep(e);return 40-ss*5-(ss<4?36:8)}   // relative to the top staff line
+function noteBottom(e){const ss=staffStep(e);return 40-ss*5+(ss>=4?36:8)}
 function computeGeo(){
-  const w=Math.max(320,$("#scoreWrap").clientWidth),N=st.ex.N;
-  const mpl=w<640?2:4,lineH=132,lines=Math.ceil(N/mpl),keyW=Math.abs(st.ex.fifths)*9;
-  return {w,mpl,lineH,lines,keyW,h:lines*lineH+6};
+  const ex=st.ex,w=Math.max(320,$("#scoreWrap").clientWidth),N=ex.N,keyW=Math.abs(ex.fifths)*9;
+  const lay=[];for(let m=0;m<N;m++)lay.push({starts:[],durs:[],ws:[],cum:[],sum:0});
+  ex.events.forEach(e=>{const L=lay[e.m],wt=noteWeight(e.dur);L.starts.push(e.abs);L.durs.push(e.dur);L.cum.push(L.sum);L.ws.push(wt);L.sum+=wt});
+  const maxSum=Math.max(...lay.map(L=>L.sum),1),left=40+keyW+26;
+  let mpl=w<640?2:4;while(mpl>1&&((w-left-6)/mpl-26)/maxSum<MIN_UNIT)mpl--;
+  const notes=ex.events.filter(e=>!e.rest);
+  const topMin=Math.min(-10,...notes.map(noteTop)),botMax=Math.max(50,...notes.map(noteBottom));
+  const pad=Math.max(50,-topMin+46),markY=botMax+14,lineH=pad+markY+22,lines=Math.ceil(N/mpl);
+  return {w,mpl,lineH,lines,keyW,pad,markY,topMin,botMax,lay,h:lines*lineH+6};
 }
-function mBox(m){const g=st.geo,line=Math.floor(m/g.mpl),idx=m%g.mpl,left=40+g.keyW+(line===0?26:4),mw=(g.w-left-6)/g.mpl;return {mx:left+idx*mw,mw,y0:line*g.lineH+50,line}}
-function pos(b){const ex=st.ex;b=Math.max(0,Math.min(ex.total-.001,b));const m=Math.min(ex.N-1,Math.floor(b/4)),bx=mBox(m);return {x:bx.mx+14+((b-m*4)/4)*(bx.mw-26),y0:bx.y0,beatW:(bx.mw-26)/4,m}}
+function mBox(m){const g=st.geo,line=Math.floor(m/g.mpl),idx=m%g.mpl,left=40+g.keyW+(line===0?26:4),mw=(g.w-left-6)/g.mpl;return {mx:left+idx*mw,mw,y0:line*g.lineH+g.pad,line}}
+function pos(b){const ex=st.ex,g=st.geo;b=Math.max(0,Math.min(ex.total-.001,b));const m=Math.min(ex.N-1,Math.floor(b/4)),bx=mBox(m),L=g.lay[m],unit=(bx.mw-26)/(L.sum||1);
+  let k=0;while(k+1<L.starts.length&&L.starts[k+1]<=b+1e-9)k++;
+  const into=L.starts.length?Math.max(0,Math.min(1,(b-L.starts[k])/L.durs[k])):0,u=L.starts.length?L.cum[k]+into*L.ws[k]:0;
+  return {x:bx.mx+14+u*unit,y0:bx.y0,m}}
 const yOf=(y0,s)=>y0+40-s*5;
 function accGlyph(a){return a===1?"♯":a===-1?"♭":"♮"}
 
@@ -155,16 +170,21 @@ function render(){
     el("line",{class:"bar",x1:6,x2:6,y1:y0,y2:y0+40},svg);
   }
   for(let m=0;m<ex.N;m++){const b=mBox(m);el("line",{class:"bar"+(m===ex.N-1?" end":""),x1:b.mx+b.mw,x2:b.mx+b.mw,y1:b.y0,y2:b.y0+40},svg);
-    if(m%g.mpl===0){const t=el("text",{class:"mnum",x:b.mx+2,y:b.y0-36},svg);t.textContent=m+1}}
+    if(m%g.mpl===0){const t=el("text",{class:"mnum",x:b.mx-10,y:b.y0-g.pad+12},svg);t.textContent=m+1}}
   const hlG=el("g",{},svg);
+  // notes whose x falls between x1 and x2 on the same line as beat b
+  const notesNear=(b,x1,x2)=>{const y0=pos(b).y0;return ex.events.filter(e=>{if(e.rest)return false;const q=pos(e.abs),x=q.x+6;return q.y0===y0&&x>=x1-8&&x<=x2+8})};
   ex.warnings.forEach(w=>{if(w.label==="Over the break")return;
     const m=Math.floor(w.start/4),bx=mBox(m),p=pos(w.start),endB=Math.min(w.start+w.dur,(m+1)*4);
-    const x2=endB>=(m+1)*4-1e-6?bx.mx+bx.mw-3:pos(endB).x-2;
-    el("rect",{class:"hl",x:p.x-5,y:p.y0-9,width:Math.max(16,x2-p.x+5),height:58,rx:7},hlG)});
+    const x2=endB>=(m+1)*4-1e-6?bx.mx+bx.mw-3:pos(endB).x-2,near=notesNear(w.start,p.x,x2);
+    const top=Math.min(-9,...near.map(noteTop).map(v=>v-3)),bot=Math.max(49,...near.map(noteBottom).map(v=>v+3));
+    el("rect",{class:"hl",x:p.x-5,y:p.y0+top,width:Math.max(16,x2-p.x+5),height:bot-top,rx:7},hlG)});
   ex.warnings.forEach((w,i)=>{const p=pos(w.start),gw=el("g",{class:"warn",id:"w"+i},svg),tw=w.label.length*6+16;
-    el("rect",{x:p.x-4,y:p.y0-30,width:tw,height:17,rx:8.5},gw);
-    const t=el("text",{x:p.x+4,y:p.y0-18},gw);t.textContent="! "+w.label;
-    el("path",{d:`M${p.x+2} ${p.y0-13} v9`},gw)});
+    const lx=Math.max(2,Math.min(p.x-4,st.geo.w-tw-2)); // keep the label inside the music on narrow screens
+    const near=notesNear(w.start,lx,lx+tw),top=Math.min(-13,...near.map(noteTop).map(v=>v-6)),ly=p.y0+top-17;
+    el("rect",{x:lx,y:ly,width:tw,height:17,rx:8.5},gw);
+    const t=el("text",{x:lx+8,y:ly+12},gw);t.textContent="! "+w.label;
+    el("path",{d:`M${p.x+2} ${ly+17} v5`},gw)});
   // beam groups (eighths and sixteenths inside one beat)
   const groups=[];let cur=null;
   ex.events.forEach((e,i)=>{const inM=e.abs-e.m*4,beat=Math.floor(inM+1e-6);
@@ -203,7 +223,7 @@ function render(){
       el("rect",{class:"beam",x:pts[k].x-.6,y:y1+7*dir,width:pts[k+1].x-pts[k].x+1.2,height:th},host);
   });
   const cv=el("g",{id:"covers"},svg);
-  for(let m=0;m<ex.N;m++){const bx=mBox(m);el("rect",{class:"cover",id:"cv"+m,x:bx.mx-2,y:bx.y0-48,width:bx.mw+4,height:108,opacity:0},cv)}
+  for(let m=0;m<ex.N;m++){const bx=mBox(m);el("rect",{class:"cover",id:"cv"+m,x:bx.mx-2,y:bx.y0-st.geo.pad+16,width:bx.mw+4,height:st.geo.lineH-20,opacity:0},cv)}
   el("g",{id:"marks"},svg);
   const ov=el("g",{id:"overlay"},svg);
   el("line",{class:"play-line",id:"pLine",x1:0,x2:0,y1:0,y2:0},ov);
@@ -211,7 +231,7 @@ function render(){
 }
 function setOverlay(b){
   const ex=st.ex,pb=Math.max(0,b),pp=pos(pb);
-  const L=$("#pLine");L.setAttribute("x1",pp.x+6);L.setAttribute("x2",pp.x+6);L.setAttribute("y1",pp.y0-8);L.setAttribute("y2",pp.y0+48);
+  const L=$("#pLine");L.setAttribute("x1",pp.x+6);L.setAttribute("x2",pp.x+6);L.setAttribute("y1",pp.y0+Math.min(-8,st.geo.topMin));L.setAttribute("y2",pp.y0+Math.max(48,st.geo.botMax));
   const playing=st.playing&&b>=0;
   const mode=st.playing&&st.mode==="listen"?"off":st.fadeMode,fb=mode==="slow"?4:.2,off=mode==="start"?0:mode==="beat3"?2:4;
   for(let m=0;m<ex.N;m++){const c=document.getElementById("cv"+m);if(!c)continue;
@@ -222,7 +242,7 @@ function setOverlay(b){
 }
 function drawMarks(){
   const g=$("#marks");if(!g)return;g.innerHTML="";const R=st.results;if(!R)return;
-  R.items.forEach(it=>{const p=pos(it.e.abs),x=p.x+6,y=p.y0+66;
+  R.items.forEach(it=>{const p=pos(it.e.abs),x=p.x+6,y=p.y0+st.geo.markY;
     if(it.s==="ok")el("circle",{class:"mk-ok",cx:x,cy:y,r:2.4},g);
     else if(it.s==="early")el("circle",{class:"mk-early",cx:x,cy:y,r:2.6},g);
     else if(it.s==="late")el("circle",{class:"mk-late",cx:x,cy:y,r:4.3},g);
