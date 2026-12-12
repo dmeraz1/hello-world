@@ -147,6 +147,8 @@ button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-colo
 .clef{fill:var(--ink);font-family:var(--f-music);font-size:44px}
 .tsig{fill:var(--ink);font:700 19px var(--f-body)}
 .acc{fill:var(--ink);font:600 16px var(--f-music)}
+.accp{fill:var(--ink);stroke:var(--ink)}
+.clefp{fill:var(--ink)}
 .head{fill:var(--ink)}
 .head.hollow{fill:var(--paper);stroke:var(--ink);stroke-width:1.6}
 .stem,.ledger{stroke:var(--ink);stroke-width:1.3}

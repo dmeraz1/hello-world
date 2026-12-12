@@ -130,15 +130,43 @@ const COMFY_UNIT=38,MIN_UNIT=36; // px per weight unit: aim for comfy; never squ
 function staffStep(e){return e.step+(st.ex.clef==="bass"?12:0)}
 function noteTop(e){const ss=staffStep(e);return 40-ss*5-(ss<4?36:8)}   // relative to the top staff line
 function noteBottom(e){const ss=staffStep(e);return 40-ss*5+(ss>=4?36:8)}
+// sharp, flat, or natural drawn as shapes, centered on y (the line or space it belongs to)
+function drawAcc(parent,kind,x,y){
+  const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","accp");
+  const add=(tag,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in a)e.setAttribute(k,a[k]);g.appendChild(e)};
+  if(kind===1){ // sharp: two upright strokes and two thick slanted bars centered on y
+    add("line",{x1:x-2.6,x2:x-2.6,y1:y-9,y2:y+11,"stroke-width":1.4});add("line",{x1:x+2.6,x2:x+2.6,y1:y-11,y2:y+9,"stroke-width":1.4});
+    add("path",{d:`M${x-5.5} ${y-2} L${x+5.5} ${y-5.5} L${x+5.5} ${y-2.5} L${x-5.5} ${y+1} Z`,stroke:"none"});
+    add("path",{d:`M${x-5.5} ${y+5} L${x+5.5} ${y+1.5} L${x+5.5} ${y+4.5} L${x-5.5} ${y+8} Z`,stroke:"none"});
+  }else if(kind===-1){ // flat: stem plus a round belly whose middle sits on y
+    add("line",{x1:x-3.5,x2:x-3.5,y1:y-15,y2:y+5.5,"stroke-width":1.5});
+    add("path",{d:`M${x-3.5} ${y+5.5} C${x+1} ${y+3} ${x+6} ${y} ${x+5} ${y-3} C${x+4} ${y-6} ${x} ${y-4.5} ${x-3.5} ${y-1} L${x-3.5} ${y+1.5} C${x-.5} ${y-2} ${x+2.5} ${y-3} ${x+2.5} ${y-1} C${x+2.5} ${y+1} ${x} ${y+3} ${x-3.5} ${y+5.5} Z`,stroke:"none"});
+  }else{ // natural
+    add("line",{x1:x-2.8,x2:x-2.8,y1:y-11,y2:y+5,"stroke-width":1.4});add("line",{x1:x+2.8,x2:x+2.8,y1:y-5,y2:y+11,"stroke-width":1.4});
+    add("path",{d:`M${x-2.8} ${y-2} L${x+2.8} ${y-4} L${x+2.8} ${y-1.2} L${x-2.8} ${y+.8} Z`,stroke:"none"});
+    add("path",{d:`M${x-2.8} ${y+4} L${x+2.8} ${y+2} L${x+2.8} ${y+4.8} L${x-2.8} ${y+6.8} Z`,stroke:"none"});
+  }
+  parent.appendChild(g);return g;
+}
+// bass (F) clef drawn as a shape: its round head and two dots surround the F line (second line from the top)
+function drawBassClef(parent,x,y0){
+  const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","clefp");
+  const add=(tag,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in a)e.setAttribute(k,a[k]);g.appendChild(e)};
+  const F=y0+10; // the F line
+  add("path",{d:`M${x+3} ${F} C${x+3} ${F-9} ${x+11} ${F-12} ${x+17} ${F-10} C${x+26} ${F-7} ${x+27} ${F+4} ${x+21} ${F+12} C${x+16} ${F+19} ${x+8} ${F+24} ${x+2} ${F+27} L${x+1.5} ${F+25.5} C${x+7} ${F+21.5} ${x+13} ${F+16} ${x+16} ${F+9} C${x+19} ${F+2} ${x+17} ${F-7} ${x+11} ${F-7} C${x+8} ${F-7} ${x+6} ${F-5} ${x+6} ${F-3} Z`});
+  add("circle",{cx:x+6.5,cy:F-.5,r:4});
+  add("circle",{cx:x+30,cy:F-5,r:2});add("circle",{cx:x+30,cy:F+5,r:2});
+  parent.appendChild(g);return g;
+}
 function computeGeo(){
-  const ex=st.ex,w=Math.max(320,$("#scoreWrap").clientWidth),N=ex.N,keyW=Math.abs(ex.fifths)*9;
+  const ex=st.ex,w=Math.max(320,$("#scoreWrap").clientWidth),N=ex.N,keyW=Math.abs(ex.fifths)*11;
   const lay=[];for(let m=0;m<N;m++)lay.push({starts:[],durs:[],ws:[],cum:[],sum:0});
   ex.events.forEach((e,i)=>{const L=lay[e.m],nx=ex.events[i+1];
     let wt=noteWeight(e.dur);
     if(e.tok==="dq"||e.tok==="de"||e.tok==="dh")wt+=.3;          // room for the dot
     if(nx&&nx.m===e.m&&!nx.rest&&nx.acc!==null)wt+=.35;          // room for the next note's sharp or flat
     L.starts.push(e.abs);L.durs.push(e.dur);L.cum.push(L.sum);L.ws.push(wt);L.sum+=wt});
-  const maxSum=Math.max(...lay.map(L=>L.sum),1),leftOf=line=>40+keyW+(line===0?26:4),maxPer=w<640?2:4;
+  const maxSum=Math.max(...lay.map(L=>L.sum),1),leftOf=line=>46+keyW+(line===0?26:4),maxPer=w<640?2:4;
   // on narrow screens a very dense measure scrolls sideways rather than squeezing notes together
   let wide=w;const need=Math.ceil(MIN_UNIT*maxSum+26+leftOf(0)+6);if(need>w)wide=need;
   const nat=m=>26+lay[m].sum*COMFY_UNIT,lineSets=[];let cur=[],used=0;
@@ -178,10 +206,10 @@ function render(){
     const y0=L*g.lineH+g.pad,ms=g.lineSets[L],lastM=ms[ms.length-1],xEnd=mBox(lastM).mx+mBox(lastM).mw;
     const staff=el("g",{class:"staff"},svg);
     for(let i=0;i<5;i++)el("line",{x1:6,x2:xEnd,y1:y0+i*10,y2:y0+i*10},staff);
-    const c=el("text",{class:"clef",x:8,y:bass?y0+21:y0+33},svg);c.textContent=bass?"𝄢":"𝄞";
+    if(bass)drawBassClef(svg,9,y0);else{const c=el("text",{class:"clef",x:8,y:y0+33},svg);c.textContent="𝄞"}
     const n=Math.abs(ex.fifths),steps=ex.fifths>0?SHARP_STEPS:FLAT_STEPS;
-    for(let k=0;k<n;k++){const t=el("text",{class:"acc",x:40+k*9,y:yOf(y0,steps[k]-(bass?2:0))+(ex.fifths>0?5:3)},svg);t.textContent=ex.fifths>0?"♯":"♭"}
-    if(L===0)for(const yy of [y0+19,y0+39]){const t=el("text",{class:"tsig",x:42+g.keyW,y:yy},svg);t.textContent="4"}
+    for(let k=0;k<n;k++)drawAcc(svg,ex.fifths>0?1:-1,51+k*11,yOf(y0,steps[k]-(bass?2:0)));
+    if(L===0)for(const yy of [y0+19,y0+39]){const t=el("text",{class:"tsig",x:53+g.keyW,y:yy},svg);t.textContent="4"}
     el("line",{class:"bar",x1:6,x2:6,y1:y0,y2:y0+40},svg);
   }
   for(let m=0;m<ex.N;m++){const b=mBox(m);el("line",{class:"bar"+(m===ex.N-1?" end":""),x1:b.mx+b.mw,x2:b.mx+b.mw,y1:b.y0,y2:b.y0+40},svg);
@@ -218,7 +246,7 @@ function render(){
     const y=yOf(p.y0,S(e));
     if(S(e)<=-2)for(let s=-2;s>=S(e);s-=2)el("line",{class:"ledger",x1:x-9,x2:x+9,y1:yOf(p.y0,s),y2:yOf(p.y0,s)},gx);
     if(S(e)>=10)for(let s=10;s<=S(e);s+=2)el("line",{class:"ledger",x1:x-9,x2:x+9,y1:yOf(p.y0,s),y2:yOf(p.y0,s)},gx);
-    if(e.acc!==null){const t=el("text",{class:"acc",x:x-17,y:y+(e.acc===-1?3:5)},gx);t.textContent=accGlyph(e.acc)}
+    if(e.acc!==null)drawAcc(gx,e.acc,x-15,y);
     const hollow=e.tok==="h"||e.tok==="dh"||e.tok==="w";
     el("ellipse",{class:"head"+(hollow?" hollow":""),cx:x,cy:y,rx:5.9,ry:4.3,transform:`rotate(-20 ${x} ${y})`},gx);
     if(e.tok==="dq"||e.tok==="dh"||e.tok==="de")el("circle",{class:"dot",cx:x+10,cy:y-(S(e)%2===0?2.5:0),r:1.9},gx);

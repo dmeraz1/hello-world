@@ -63,8 +63,36 @@ function buildScale(f,inst){
 
 /* ---------- engraving ---------- */
 function el(tag,a,p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+// sharp, flat, or natural drawn as shapes, centered on y (the line or space it belongs to)
+function drawAcc(parent,kind,x,y){
+  const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","accp");
+  const add=(tag,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in a)e.setAttribute(k,a[k]);g.appendChild(e)};
+  if(kind===1){ // sharp: two upright strokes and two thick slanted bars centered on y
+    add("line",{x1:x-2.6,x2:x-2.6,y1:y-9,y2:y+11,"stroke-width":1.4});add("line",{x1:x+2.6,x2:x+2.6,y1:y-11,y2:y+9,"stroke-width":1.4});
+    add("path",{d:`M${x-5.5} ${y-2} L${x+5.5} ${y-5.5} L${x+5.5} ${y-2.5} L${x-5.5} ${y+1} Z`,stroke:"none"});
+    add("path",{d:`M${x-5.5} ${y+5} L${x+5.5} ${y+1.5} L${x+5.5} ${y+4.5} L${x-5.5} ${y+8} Z`,stroke:"none"});
+  }else if(kind===-1){ // flat: stem plus a round belly whose middle sits on y
+    add("line",{x1:x-3.5,x2:x-3.5,y1:y-15,y2:y+5.5,"stroke-width":1.5});
+    add("path",{d:`M${x-3.5} ${y+5.5} C${x+1} ${y+3} ${x+6} ${y} ${x+5} ${y-3} C${x+4} ${y-6} ${x} ${y-4.5} ${x-3.5} ${y-1} L${x-3.5} ${y+1.5} C${x-.5} ${y-2} ${x+2.5} ${y-3} ${x+2.5} ${y-1} C${x+2.5} ${y+1} ${x} ${y+3} ${x-3.5} ${y+5.5} Z`,stroke:"none"});
+  }else{ // natural
+    add("line",{x1:x-2.8,x2:x-2.8,y1:y-11,y2:y+5,"stroke-width":1.4});add("line",{x1:x+2.8,x2:x+2.8,y1:y-5,y2:y+11,"stroke-width":1.4});
+    add("path",{d:`M${x-2.8} ${y-2} L${x+2.8} ${y-4} L${x+2.8} ${y-1.2} L${x-2.8} ${y+.8} Z`,stroke:"none"});
+    add("path",{d:`M${x-2.8} ${y+4} L${x+2.8} ${y+2} L${x+2.8} ${y+4.8} L${x-2.8} ${y+6.8} Z`,stroke:"none"});
+  }
+  parent.appendChild(g);return g;
+}
+// bass (F) clef drawn as a shape: its round head and two dots surround the F line (second line from the top)
+function drawBassClef(parent,x,y0){
+  const g=document.createElementNS("http://www.w3.org/2000/svg","g");g.setAttribute("class","clefp");
+  const add=(tag,a)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in a)e.setAttribute(k,a[k]);g.appendChild(e)};
+  const F=y0+10; // the F line
+  add("path",{d:`M${x+3} ${F} C${x+3} ${F-9} ${x+11} ${F-12} ${x+17} ${F-10} C${x+26} ${F-7} ${x+27} ${F+4} ${x+21} ${F+12} C${x+16} ${F+19} ${x+8} ${F+24} ${x+2} ${F+27} L${x+1.5} ${F+25.5} C${x+7} ${F+21.5} ${x+13} ${F+16} ${x+16} ${F+9} C${x+19} ${F+2} ${x+17} ${F-7} ${x+11} ${F-7} C${x+8} ${F-7} ${x+6} ${F-5} ${x+6} ${F-3} Z`});
+  add("circle",{cx:x+6.5,cy:F-.5,r:4});
+  add("circle",{cx:x+30,cy:F-5,r:2});add("circle",{cx:x+30,cy:F+5,r:2});
+  parent.appendChild(g);return g;
+}
 function draw(sc,inst){
-  const wrap=$("#scaleWrap"),W=Math.max(760,wrap.clientWidth-12),n=Math.abs(sc.f),keyW=n*10,bass=inst.clef==="bass",OFF=bass?12:0,S=x=>x.step+OFF;
+  const wrap=$("#scaleWrap"),W=Math.max(760,wrap.clientWidth-12),n=Math.abs(sc.f),keyW=n*11,bass=inst.clef==="bass",OFF=bass?12:0,S=x=>x.step+OFF;
   const steps=sc.notes.map(S),lo=Math.min(...steps),hi=Math.max(...steps);
   const above=Math.max(0,(hi-8)*5)+44,below=Math.max(0,(0-lo)*5)+44; // room for ledger lines, stems, and markers
   const top=above+22,sysH=top+40+below+(st.names?18:0),lines=sc.segs.length;
@@ -72,13 +100,13 @@ function draw(sc,inst){
   let mNum=1;
   sc.segs.forEach((seg,L)=>{
     const y0=L*sysH+top,yOf=s=>y0+40-s*5,first=L===0;
-    const left=44+keyW+(first?26:6),mw=(W-left-8)/2,right=left+mw*seg.measures;
+    const left=50+keyW+(first?26:6),mw=(W-left-8)/2,right=left+mw*seg.measures;
     for(let i=0;i<5;i++)el("line",{class:"sl",x1:4,x2:right,y1:y0+i*10,y2:y0+i*10},svg);
     el("line",{class:"bar",x1:4,x2:4,y1:y0,y2:y0+40},svg);
-    const c=el("text",{class:"clef",x:7,y:bass?y0+21:y0+33},svg);c.textContent=bass?"𝄢":"𝄞";
+    if(bass)drawBassClef(svg,8,y0);else{const c=el("text",{class:"clef",x:7,y:y0+33},svg);c.textContent="𝄞"}
     const ks=sc.f>0?SHARP_STEPS:FLAT_STEPS;
-    for(let k=0;k<n;k++){const t=el("text",{class:"acc",x:40+k*10,y:yOf(ks[k]-(bass?2:0))+(sc.f>0?5:3)},svg);t.textContent=sc.f>0?"♯":"♭"}
-    if(first)for(const yy of [y0+19,y0+39]){const t=el("text",{class:"tsig",x:46+keyW,y:yy},svg);t.textContent="4"}
+    for(let k=0;k<n;k++)drawAcc(svg,sc.f>0?1:-1,51+k*11,yOf(ks[k]-(bass?2:0)));
+    if(first)for(const yy of [y0+19,y0+39]){const t=el("text",{class:"tsig",x:52+keyW,y:yy},svg);t.textContent="4"}
     for(let m=0;m<seg.measures;m++){const x=left+mw*(m+1),lastM=L===lines-1&&m===seg.measures-1;
       el("line",{class:"bar"+(lastM?" end":""),x1:x,x2:x,y1:y0,y2:y0+40},svg);if(lastM)el("line",{class:"bar",x1:x-6,x2:x-6,y1:y0,y2:y0+40},svg);
       const mn=el("text",{class:"mnum",x:left+mw*m+2,y:Math.min(y0-14,yOf(hi)-36)},svg);mn.textContent=mNum++}
